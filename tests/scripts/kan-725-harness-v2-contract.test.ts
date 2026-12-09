@@ -21,7 +21,7 @@ test('KAN-725 harness v2 is the current operational workflow and v1 is historica
 
   assert.match(harness, /## Harness v2 — current operational workflow/)
   const stateMachine = harness.split('### Execution state machine')[1]?.split('### Worktree lifecycle')[0] ?? ''
-  assert.match(stateMachine, /candidate: full applicable gate \+ real walkthrough \+ AC audit[\s\S]*docs pre-merge reconciliation \+ PR review \/ required checks[\s\S]*ordinary merge to dev \+ exact-SHA postmerge verification[\s\S]*current handoff \+ story handoff \+ index \+ Jira reconciliation[\s\S]*operator-mediated worktree cleanup[\s\S]*fresh-chat-safe/i)
+  assert.match(stateMachine, /candidate: full applicable gate \+ real walkthrough \+ AC audit[\s\S]*docs pre-merge reconciliation \+ PR review \/ required checks[\s\S]*ordinary merge to dev \+ exact-SHA postmerge verification[\s\S]*current handoff \+ story handoff \+ index \+ Jira reconciliation[\s\S]*operator-mediated worktree cleanup if applicable[\s\S]*fresh-chat-safe/i)
   assert.match(harness, /harness-eval-v1.*historical/i)
   assert.doesNotMatch(harness, /do not change v1 yet/i)
 })

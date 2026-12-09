@@ -2,6 +2,10 @@
 
 Durable project documentation is organized by purpose. Start here rather than relying on chat history or an old implementation branch.
 
+## Development policy update — 2026-12-09 (KAN-593 candidate)
+
+- [AGENTS.md](../AGENTS.md) and [Harness v2](agent-harness.md): original repository/work branch and root SQLite by default; KAN-885 launcher optional for exceptional isolated acceptance. Historical evidence retained. Pending integration of policy with KAN-593.
+
 ## Latest integrated operational baseline — KAN-885 local acceptance launcher
 
 - [KAN-885 handoff](handoffs/kan-885.md) — [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84) ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, exact-SHA postmerge six-gate `pn verify --db` PASS (454674 ms, operator-reported), Vercel SUCCESS. [Local runbook](acceptance/kan-885-local-launcher.md). Final postmerge `HANDOFF DOCS: PASS` operator-reported on `dev@4077a499380019380b499056d3aacca3ee2ea62b`; KAN-885 worktree retired with cleanup PASS, other three worktrees and feature branch retained. Jira KAN-885 **Finalizada** (cleanup comment `15143`); feature branch retained. No automatic fixture/identity bootstrap, no beta authorization.

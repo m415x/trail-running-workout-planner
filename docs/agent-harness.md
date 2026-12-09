@@ -63,7 +63,7 @@ ordinary merge to dev + exact-SHA postmerge verification
         ↓
 current handoff + story handoff + index + Jira reconciliation
         ↓
-operator-mediated worktree cleanup (or documented blocker)
+operator-mediated worktree cleanup if applicable (or documented blocker)
         ↓
 fresh-chat-safe
 ```
@@ -72,13 +72,15 @@ A task/decomposition approval authorizes this end-to-end sequence through the ap
 
 ### Worktree lifecycle and local hygiene
 
-The default local workspace is the main repository checked out on clean `dev`. After an approved story decomposition, use a separate story worktree only where isolation is useful, created from the verified current `dev` head. In Git Bash, for example: `git worktree add -b feat/KAN-646 ../trail-running-workout-planner-kan-646 dev` (illustrative only; never create a duplicate branch).
+The project owner's explicit decision supersedes prior default worktree/fixture requirements. Use the original repository, a work branch from verified `dev`, root `sqlite.db` and the existing `.env.local` for normal development. No new worktree or persistent external acceptance fixture by default. Use `pn dev` for ordinary development; `pn acceptance:dev` remains optional for exceptional isolated acceptance. Preserve compatible authenticated H1 links and H3/H4A memberships; never fabricate identities or bypass Supabase Auth. Use official canonical migrations; do not substitute `drizzle-kit push`. Before replacing a local database, check for unique data and retain a backup if necessary. Existing seed target guards remain mandatory: for a fresh dataset use an accredited short-lived seed staging database and publish only a verified result to root `sqlite.db`; do not point scenario seeds at the developer DB or weaken test isolation. Automated isolated databases are runner-owned and cleaned safely. Do not multiply environment files, containers or directories. Worktrees are exceptional isolation tools; preserve other existing worktrees. Continue complete functional-increment TDD under KAN-886.
 
-Before creating or retiring a worktree, inspect `git worktree list --porcelain` and its `git status --short`. After merge and durable closure, inspect ignored/untracked resources and preserve any unique local fixtures, backups or secrets before removing the clean worktree with `git worktree remove <path>`. Windows may leave directories containing `node_modules` or generated Next.js files, or briefly lock an empty directory. Only after Git unregisters the worktree and the residual contents are inspected may the exact residual directory be deleted. Do not use `--force`, sweeping `git clean -fdx`, or delete PostgreSQL acceptance data as an incidental cleanup step. Keep the main repository on `dev` for ordinary daily operations.
+The default local workspace is the original repository on an approved working branch from verified `dev`; return to `dev` after integration. A separate worktree requires a demonstrated isolation need. In Git Bash, for example: `git worktree add -b feat/KAN-646 ../trail-running-workout-planner-kan-646 dev` (illustrative only; never create a duplicate branch).
+
+Before creating or retiring a worktree, inspect `git worktree list --porcelain` and its `git status --short`. After merge and durable closure, inspect ignored/untracked resources and preserve any unique local fixtures, backups or secrets before removing the clean worktree with `git worktree remove <path>`. Windows may leave directories containing `node_modules` or generated Next.js files, or briefly lock an empty directory. Only after Git unregisters the worktree and the residual contents are inspected may the exact residual directory be deleted. Do not use `--force`, sweeping `git clean -fdx`, or delete PostgreSQL acceptance data as an incidental cleanup step. Use the main repository on the approved work branch during development and on `dev` after integration.
 
 ### Post-merge Worktree Cleanup
 
-This is a mandatory *post-publication* closure phase, after merge, post-merge gate and docs/Jira reconciliation; it never silently performs destructive operations. The closure outcome is **worktree retired or operational blocker documented**. Administrative cleanup alone requires **no repeat of functional gates**.
+When a separate story worktree exists, this is a mandatory *post-publication* closure phase, after merge, post-merge gate and docs/Jira reconciliation; it never silently performs destructive operations. The closure outcome is **worktree retired or operational blocker documented**. Administrative cleanup alone requires **no repeat of functional gates**.
 
 Use `git worktree list --porcelain` to distinguish existing worktrees, missing-directory **prunable** registration records, and independent **local branches**. For each existing completed-story worktree, verify that its accepted commits are in `dev`, inspect `git status --short` plus `git status --ignored --short`, identify and preserve ignored and untracked artifacts (SQLite, logs, credentials, backups, acceptance evidence) before **operator confirmation**. The operator may then execute `git worktree remove <path>` without force; never remove the primary worktree.
 
