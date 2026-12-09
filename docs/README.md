@@ -2,6 +2,8 @@
 
 Durable project documentation is organized by purpose. Start here rather than relying on chat history or an old implementation branch.
 
+- [Persistent local development bootstrap](acceptance/local-development-bootstrap.md) — explicit one-time root SQLite preparation; operator acceptance pending.
+
 ## Development policy update — 2026-12-09 (KAN-593 candidate)
 
 - [AGENTS.md](../AGENTS.md) and [Harness v2](agent-harness.md): original repository/work branch and root SQLite by default; KAN-885 launcher optional for exceptional isolated acceptance. Historical evidence retained. Pending integration of policy with KAN-593.

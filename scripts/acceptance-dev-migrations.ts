@@ -8,6 +8,7 @@ type AppliedRow = { hash: string; created_at: number }
 export interface AcceptanceMigrationHistoryInput {
   projectRoot: string
   appliedRows: readonly AppliedRow[]
+  allowCanonicalPrefix?: boolean
 }
 
 /**
@@ -50,7 +51,11 @@ export function assertCanonicalAcceptanceMigrationHistory(
     expected.set(entry.when, allowedHashes)
   }
 
-  if (input.appliedRows.length !== expected.size) {
+  if (input.allowCanonicalPrefix) {
+    if (input.appliedRows.length > entries.length || input.appliedRows.some((row, index) => row.created_at !== entries[index]?.when)) {
+      throw new Error('KAN-885: SQLite migration history is not a canonical prefix')
+    }
+  } else if (input.appliedRows.length !== expected.size) {
     throw new Error('KAN-885: SQLite migration history incomplete or unexpected')
   }
 
