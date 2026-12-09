@@ -1,14 +1,18 @@
 # Documentation index
 
+## Latest integrated baseline — KAN-593
+
+- [Current handoff](handoffs/current.md), [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), `dev@8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; operator postmerge `pn verify --db` PASS 6/6 (480519 ms). Final documentary checker and administrative/worktree closure pending.
+
 Durable project documentation is organized by purpose. Start here rather than relying on chat history or an old implementation branch.
 
-- [Persistent local development bootstrap](acceptance/local-development-bootstrap.md) — explicit one-time root SQLite preparation; operator acceptance pending.
+- [Persistent local development bootstrap](acceptance/local-development-bootstrap.md) — explicit one-time root SQLite preparation; operator acceptance 9/9 PASS; integrated via PR #86.
 
-## Development policy update — 2026-12-09 (KAN-593 candidate)
+## Development policy update — 2026-12-09 (KAN-593 integrated)
 
-- [AGENTS.md](../AGENTS.md) and [Harness v2](agent-harness.md): original repository/work branch and root SQLite by default; KAN-885 launcher optional for exceptional isolated acceptance. Historical evidence retained. Pending integration of policy with KAN-593.
+- [AGENTS.md](../AGENTS.md) and [Harness v2](agent-harness.md): original repository/work branch and root SQLite by default; KAN-885 launcher optional for exceptional isolated acceptance. Historical evidence retained. Policy integrated with KAN-593.
 
-## Latest integrated operational baseline — KAN-885 local acceptance launcher
+## Previous integrated operational baseline — KAN-885 local acceptance launcher
 
 - [KAN-885 handoff](handoffs/kan-885.md) — [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84) ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, exact-SHA postmerge six-gate `pn verify --db` PASS (454674 ms, operator-reported), Vercel SUCCESS. [Local runbook](acceptance/kan-885-local-launcher.md). Final postmerge `HANDOFF DOCS: PASS` operator-reported on `dev@4077a499380019380b499056d3aacca3ee2ea62b`; KAN-885 worktree retired with cleanup PASS, other three worktrees and feature branch retained. Jira KAN-885 **Finalizada** (cleanup comment `15143`); feature branch retained. No automatic fixture/identity bootstrap, no beta authorization.
 
@@ -30,9 +34,9 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
-- [KAN-593 — prescripción vertical (candidato)](handoffs/kan-593.md) — [contrato vertical v1](architecture/planning/vertical-prescription.md); T1–T7 finalizadas, integración T8 pendiente. No beta-ready.
+- [KAN-593 — prescripción vertical integrada](handoffs/kan-593.md) — **current integrated baseline**, [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), merge `8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; premerge and exact-SHA postmerge six-gate PASS, [T8 matrix](acceptance/kan-593-t8-matrix.md), [vertical v1](architecture/planning/vertical-prescription.md). Final documentary checker and administrative/worktree disposition pending. No beta-ready.
 
-- [KAN-885 — local acceptance launcher integrated handoff](handoffs/kan-885.md) — **current integrated baseline**: [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84), ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, exact-SHA postmerge operator `pn verify --db` PASS 6/6 (454674 ms), Vercel SUCCESS. Final documentary checker PASS; worktree KAN-885 retired (3 remaining worktrees preserved), feature branch retained; Jira **Finalizada** (comment `15143`). [Runbook](acceptance/kan-885-local-launcher.md). Bootstrap simplification remains a separate discovery.
+- [KAN-885 — local acceptance launcher integrated handoff](handoffs/kan-885.md) — **previous integrated baseline**: [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84), ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, exact-SHA postmerge operator `pn verify --db` PASS 6/6 (454674 ms), Vercel SUCCESS. Final documentary checker PASS; worktree KAN-885 retired (3 remaining worktrees preserved), feature branch retained; Jira **Finalizada** (comment `15143`). [Runbook](acceptance/kan-885-local-launcher.md). Persistent local bootstrap delivered in KAN-593.
 
 
 - [KAN-871 — Global Race Catalog maintenance authorization (integrated)](handoffs/kan-871.md) — functional candidate `9d39f4b200b5acc963098ba8bdb2a255b64c9863`, operator full gate PASS 6/6 (383025ms), real Supabase H2 browser CREATE ALLOW and revoked UPDATE POST DENY with identical logical SQLite snapshot. [Security contract](architecture/competitions/race-catalog.md). Integrated PR #82, exact-SHA postmerge gate PASS 6/6; final documentary checker PASS reported (14793); Jira Finalizada; worktree absence recorded (14796–14797), preservation limitation explicit.
@@ -137,7 +141,7 @@ Completed epics are consolidated here. History explains evolution and prior deci
 
 - [`handoffs/kan-778.md`](handoffs/kan-778.md) — KAN-778 integrated provisioning of Supabase Athlete B in local SQLite, operator acceptance evidence, no-write rerun and KAN-766/T8 remaining boundary.
 
-`docs/handoffs/` is temporary operational state, not an archive. [`handoffs/current.md`](handoffs/current.md) records the latest integrated **KAN-645** Athlete Plan multisemana baseline (PR #66), following the **KAN-810** regional numeric baseline (PR #64), following **KAN-809** TDD runner baseline (PR #63), following **KAN-646** Athlete Profile SELF baseline (PR #62), after **KAN-790/T5** authorized SQL snapshot baseline (PR #59), following the **KAN-792** Competition Calendar reader (PR #58, merge `7d11c885f827f62448f49c9fbed0dddbe81963cf`) and the independent KAN-798 writer security blocker, following **KAN-688** Coach Templates authority (PR #57, merge `02923d0facb66d8db6335d6348a4919158d19bf2`), with the preceding **KAN-778** acceptance Athlete B baseline (PR #55, merge `59e7b3ac`) with SHA-scoped evidence in [`handoffs/kan-778.md`](handoffs/kan-778.md). Earlier KAN-724 routing evidence is retained in [`handoffs/kan-724.md`](handoffs/kan-724.md). Previous KAN-606/H4C, KAN-739 Harness v2 and KAN-610/H7A baselines are retained in [`handoffs/kan-739.md`](handoffs/kan-739.md) and [`handoffs/kan-610.md`](handoffs/kan-610.md). Jira and remote `dev` determine actual integration state.
+`docs/handoffs/` is temporary operational state, not an archive. [`handoffs/current.md`](handoffs/current.md) records the historical integrated **KAN-645** Athlete Plan multisemana baseline (PR #66), following the **KAN-810** regional numeric baseline (PR #64), following **KAN-809** TDD runner baseline (PR #63), following **KAN-646** Athlete Profile SELF baseline (PR #62), after **KAN-790/T5** authorized SQL snapshot baseline (PR #59), following the **KAN-792** Competition Calendar reader (PR #58, merge `7d11c885f827f62448f49c9fbed0dddbe81963cf`) and the independent KAN-798 writer security blocker, following **KAN-688** Coach Templates authority (PR #57, merge `02923d0facb66d8db6335d6348a4919158d19bf2`), with the preceding **KAN-778** acceptance Athlete B baseline (PR #55, merge `59e7b3ac`) with SHA-scoped evidence in [`handoffs/kan-778.md`](handoffs/kan-778.md). Earlier KAN-724 routing evidence is retained in [`handoffs/kan-724.md`](handoffs/kan-724.md). Previous KAN-606/H4C, KAN-739 Harness v2 and KAN-610/H7A baselines are retained in [`handoffs/kan-739.md`](handoffs/kan-739.md) and [`handoffs/kan-610.md`](handoffs/kan-610.md). Jira and remote `dev` determine actual integration state.
 
 KAN-609/H6 is retained in [`handoffs/kan-609.md`](handoffs/kan-609.md) as historical integration evidence.
 
@@ -177,7 +181,7 @@ KAN-505, KAN-506, KAN-507 and KAN-508 are completed pre-auth baselines. KAN-538,
 
 KAN-581 adds a post-Epic read-only Athlete Home economic disclosure over H4/H5. Home uses a server-side Buenos Aires civil cutoff, preserves team/athlete isolation, prioritizes H5 prior-month overdue debt, distinguishes normal/warning/danger/neutral without treating missing data as settled, resets the MobileShell presentation when leaving Home, and adds no access guard before KAN-298. Interactive acceptance covered ES/EN, light/dark, 360/390 px, 200% zoom, keyboard/focus/screen-reader behavior, Home/Profile navigation and BottomNavigationBar clearance. The notification bell remains deliberately outside KAN-581; a notification center requires its own event/persistence/read-state/permissions/UX contract.
 
-Epic 5 is consolidated in [`history/epic-5.md`](history/epic-5.md). Its durable current contract is [`architecture/memberships.md`](architecture/memberships.md). The current execution checkpoint is [`handoffs/current.md`](handoffs/current.md), which records the integrated KAN-725 Harness v2 PR #49 baseline and its post-merge documentation reconciliation. The completed H1–H4B handoffs and KAN-473 handoff are historical navigation only; consult current `dev` and Jira for actual status.
+Epic 5 is consolidated in [`history/epic-5.md`](history/epic-5.md). Its durable current contract is [`architecture/memberships.md`](architecture/memberships.md). The historical KAN-725 Harness v2 PR #49 baseline is retained in [`handoffs/current.md`](handoffs/current.md) and its post-merge documentation reconciliation. The completed H1–H4B handoffs and KAN-473 handoff are historical navigation only; consult current `dev` and Jira for actual status.
 
 Before starting the next story or phase, follow the fresh-chat bootstrap contract in `AGENTS.md`: current `dev` → this index → most recent relevant handoff → only relevant durable domain docs → focused code/tests → complete Jira issue/dependencies. Apply [`agent-harness.md`](agent-harness.md) as the workflow-discipline companion without treating historical chat context as project authority.
 
@@ -227,4 +231,4 @@ For new work, read `AGENTS.md`, this index, the current epic/story handoff when 
 
 - [`architecture/h6-economic-authorization-athlete-debt-guard.md`](architecture/h6-economic-authorization-athlete-debt-guard.md) — H6 economic capabilities, reversible prior-debt SELF write guard and accepted DENY semantics.
 - [`handoffs/kan-609.md`](handoffs/kan-609.md) — KAN-609/T1–T10 final evidence and integration handoff; PR #48 merged into dev.
-- [`handoffs/current.md`](handoffs/current.md) — most recent operational baseline; KAN-724 follows independently.
+- [`handoffs/current.md`](handoffs/current.md) — most recent operational baseline KAN-593; KAN-724 is historical.
