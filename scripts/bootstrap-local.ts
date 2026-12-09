@@ -13,26 +13,32 @@ import { provisionLocalIdentities } from './local-bootstrap-identities'
 const projectRoot = resolve(import.meta.dirname, '..')
 const git = (...args: string[]) => execFileSync('git', args, { cwd: projectRoot, encoding: 'utf8' }).trim()
 const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex')
-const sidecars = (path: string) => ['-wal', '-shm', '-journal'].some(suffix => existsSync(path + suffix))
+const sidecars = (path: string) => ['-wal', '-shm', '-journal'].some((suffix) => existsSync(path + suffix))
 
 function inspect(db: Database.Database, allowCanonicalPrefix = false): boolean {
   if (db.pragma('integrity_check', { simple: true }) !== 'ok' || (db.pragma('foreign_key_check') as unknown[]).length) {
     throw new Error('Local bootstrap: SQLite integrity failure')
   }
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]
-  const domain = tables.filter(t => t.name !== '__drizzle_migrations')
-  if (tables.some(t => t.name === '__drizzle_migrations')) {
-    const appliedRows = db.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at').all() as { hash: string; created_at: number }[]
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as {
+    name: string
+  }[]
+  const domain = tables.filter((t) => t.name !== '__drizzle_migrations')
+  if (tables.some((t) => t.name === '__drizzle_migrations')) {
+    const appliedRows = db.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at').all() as {
+      hash: string
+      created_at: number
+    }[]
     if (!appliedRows.length && domain.length) throw new Error('Local bootstrap: missing migration history')
     assertCanonicalAcceptanceMigrationHistory({ projectRoot, appliedRows, allowCanonicalPrefix })
   } else if (domain.length || !allowCanonicalPrefix) {
     throw new Error('Local bootstrap: unversioned SQLite; manual reconciliation required')
   }
-  return domain.every(t => !db.prepare('SELECT 1 FROM "' + t.name.replaceAll('"', '""') + '" LIMIT 1').get())
+  return domain.every((t) => !db.prepare('SELECT 1 FROM "' + t.name.replaceAll('"', '""') + '" LIMIT 1').get())
 }
 
 async function main() {
-  if (process.argv.slice(2).join(' ') !== '--apply') throw new Error('Usage: pn db:local:bootstrap --apply (Next.js stopped)')
+  if (process.argv.slice(2).join(' ') !== '--apply')
+    throw new Error('Usage: pn db:local:bootstrap --apply (Next.js stopped)')
   const gitDir = git('rev-parse', '--path-format=absolute', '--git-dir')
   const commonDir = git('rev-parse', '--path-format=absolute', '--git-common-dir')
   const primaryRoot = dirname(commonDir)
@@ -53,7 +59,8 @@ async function main() {
   let candidate: string | undefined
   try {
     mkdirSync(backupDir, { recursive: true })
-    if (!lstatSync(backupDir).isDirectory() || lstatSync(backupDir).isSymbolicLink()) throw new Error('Local bootstrap: unsafe backup directory')
+    if (!lstatSync(backupDir).isDirectory() || lstatSync(backupDir).isSymbolicLink())
+      throw new Error('Local bootstrap: unsafe backup directory')
     mkdirSync(lock)
     locked = true
     let empty = true
@@ -65,19 +72,44 @@ async function main() {
         await source.backup(backup)
         await source.backup(staged)
         console.log('Local bootstrap: consistent backup retained in .local-bootstrap')
-      } finally { source.close() }
+      } finally {
+        source.close()
+      }
     }
-    const env = { ...process.env, SQLITE_SCENARIO_MODE: '1', SQLITE_DATABASE_PATH: staged,
-      SQLITE_SEED_DISPOSABLE_ACK: '1', TSX_TSCONFIG_PATH: resolve(projectRoot, 'tsconfig.json') }
+    const env = {
+      ...process.env,
+      SQLITE_SCENARIO_MODE: '1',
+      SQLITE_DATABASE_PATH: staged,
+      SQLITE_SEED_DISPOSABLE_ACK: '1',
+      TSX_TSCONFIG_PATH: resolve(projectRoot, 'tsconfig.json'),
+    }
+
     // Child seed/migration processes do not need authentication credentials.
-    const childEnv: NodeJS.ProcessEnv = { PATH: env.PATH, Path: env.Path, SystemRoot: env.SystemRoot,
-      SYSTEMROOT: env.SYSTEMROOT, TEMP: env.TEMP, TMP: env.TMP, HOME: env.HOME, USERPROFILE: env.USERPROFILE,
-      LOCALAPPDATA: env.LOCALAPPDATA, APPDATA: env.APPDATA, COMSPEC: env.COMSPEC,
-      SQLITE_SCENARIO_MODE: env.SQLITE_SCENARIO_MODE, SQLITE_DATABASE_PATH: env.SQLITE_DATABASE_PATH,
-      SQLITE_SEED_DISPOSABLE_ACK: env.SQLITE_SEED_DISPOSABLE_ACK, TSX_TSCONFIG_PATH: env.TSX_TSCONFIG_PATH }
+    const childEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: 'development',
+      PATH: process.env.PATH,
+      Path: process.env.Path,
+      SystemRoot: process.env.SystemRoot,
+      SYSTEMROOT: process.env.SYSTEMROOT,
+      TEMP: process.env.TEMP,
+      TMP: process.env.TMP,
+      HOME: process.env.HOME,
+      USERPROFILE: process.env.USERPROFILE,
+      LOCALAPPDATA: process.env.LOCALAPPDATA,
+      APPDATA: process.env.APPDATA,
+      COMSPEC: process.env.COMSPEC,
+      SQLITE_SCENARIO_MODE: '1',
+      SQLITE_DATABASE_PATH: staged,
+      SQLITE_SEED_DISPOSABLE_ACK: '1',
+      TSX_TSCONFIG_PATH: resolve(projectRoot, 'tsconfig.json'),
+    }
+
     const run = (script: string) => {
-      const result = spawnSync(process.execPath, [resolve(projectRoot, 'node_modules/tsx/dist/cli.mjs'), resolve(projectRoot, script)],
-        { cwd: workspace, env: childEnv, encoding: 'utf8', timeout: 180000 })
+      const result = spawnSync(
+        process.execPath,
+        [resolve(projectRoot, 'node_modules/tsx/dist/cli.mjs'), resolve(projectRoot, script)],
+        { cwd: workspace, env: childEnv, encoding: 'utf8', timeout: 180000 },
+      )
       if (result.status !== 0 || result.error) throw new Error('Local bootstrap: official phase failed: ' + script)
     }
     run('scripts/upgrade-sqlite.ts')
@@ -94,10 +126,16 @@ async function main() {
       inspect(db)
       candidate = join(backupDir, 'publish-' + randomUUID() + '.db')
       await db.backup(candidate)
-    } finally { db.close() }
+    } finally {
+      db.close()
+    }
     // Offline operator contract: never replace a changed database or one with active sidecars.
     assertLocalBootstrapTarget({ projectRoot, cwd: process.cwd(), primaryRoot, env: process.env })
-    if (sidecars(target) || existsSync(target) !== originalExists || (originalExists && hash(target) !== originalHash)) {
+    if (
+      sidecars(target) ||
+      existsSync(target) !== originalExists ||
+      (originalExists && hash(target) !== originalHash)
+    ) {
       throw new Error('Local bootstrap: original database changed; publication refused')
     }
     // Same-volume atomic rename; a Windows sharing violation fails without removing the original.
@@ -112,7 +150,10 @@ async function main() {
 }
 
 void main().catch((error: unknown) => {
-  const message = error instanceof Error && (error.message.startsWith('Local bootstrap:') || error.message.startsWith('Usage:')) ? error.message : 'Local bootstrap: failed; original database not intentionally replaced'
+  const message =
+    error instanceof Error && (error.message.startsWith('Local bootstrap:') || error.message.startsWith('Usage:'))
+      ? error.message
+      : 'Local bootstrap: failed; original database not intentionally replaced'
   console.error(message)
   process.exitCode = 1
 })
