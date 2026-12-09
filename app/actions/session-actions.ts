@@ -14,6 +14,15 @@ import { createSupabaseServerClient } from '@/lib/auth/supabase-server'
 import { createActiveTeamNextServerContext } from '@/lib/authorization/active-team-next-server'
 import { createH4aNextServerAuthorizationBoundary } from '@/lib/authorization/h4a-next-server-authorization'
 import { parseSessionPrescriptions, type SessionPrescriptionInput } from '@/lib/sessions/session-prescription-parser'
+import { writeVerticalBlockJson } from '@/lib/sessions/vertical-prescription-json'
+import { resolveVerticalPrescriptionEditFields } from '@/lib/sessions/session-vertical-edit-fields'
+import { assertVerticalEditElevationConsistency } from '@/lib/sessions/session-vertical-edit-fields'
+import { preflightVerticalSessionEdits } from '@/lib/sessions/session-vertical-edit-preflight'
+import { projectVerticalPrescriptionRead } from '@/lib/sessions/session-vertical-read-projection'
+import { authorizeSessionReadScope } from '@/lib/sessions/authorized-session-read-scope'
+import { assertAuthorizedVerticalTrackReferences } from '@/lib/sessions/authorized-vertical-track-references'
+import { assertAuthorizedEffectiveVerticalTrackReferences } from '@/lib/sessions/authorized-vertical-track-references'
+import { denyUnverifiableVerticalTrackReference } from '@/lib/sessions/authorized-vertical-track-references'
 import { validateSessionMicrocyclePrescriptions } from '@/lib/sessions/session-microcycle-integration'
 import { executeAuthorizedSessionMutation } from '@/lib/sessions/authorized-session-mutation'
 import { createWorkoutTemplateSnapshot } from '@/lib/workout-templates/workout-template-snapshot'
@@ -154,18 +163,24 @@ async function planningReadAccess() {
 }
 
 async function authorizeSessionRead(sessionId: string, planningAccess: NonNullable<Awaited<ReturnType<typeof planningReadAccess>>>) {
-  const session = await db.query.sessions.findFirst({
-    where: and(eq(sessions.id, sessionId), eq(sessions.teamId, planningAccess.teamId), eq(sessions.isDeleted, false)),
+  return authorizeSessionReadScope({
+    sessionId,
+    teamId: planningAccess.teamId,
+    findSessionTeam: async (id) => {
+      const session = await db.query.sessions.findFirst({
+        where: and(eq(sessions.id, id), eq(sessions.teamId, planningAccess.teamId), eq(sessions.isDeleted, false)),
+      })
+      return session?.teamId ?? null
+    },
+    findPrescriptionGroups: async (id) => {
+      const prescriptions = await db.query.groupSessionPrescriptions.findMany({
+        where: and(eq(groupSessionPrescriptions.sessionId, id), eq(groupSessionPrescriptions.isDeleted, false)),
+        columns: { groupId: true },
+      })
+      return prescriptions.map((item) => item.groupId)
+    },
+    authorizeGroup: planningAccess.authorizeGroup,
   })
-  if (!session) return false
-  const prescriptions = await db.query.groupSessionPrescriptions.findMany({
-    where: and(eq(groupSessionPrescriptions.sessionId, sessionId), eq(groupSessionPrescriptions.isDeleted, false)),
-    columns: { groupId: true },
-  })
-  const groups = [...new Set(prescriptions.map((item) => item.groupId))]
-  if (!groups.length) return false
-  const decisions = await Promise.all(groups.map((groupId) => planningAccess.authorizeGroup(groupId)))
-  return decisions.every(Boolean)
 }
 
 export async function getSessionsByTeam(_teamId?: string) {
@@ -192,7 +207,7 @@ export async function getSessionsByTeam(_teamId?: string) {
 export async function getSessionById(sessionId: string) {
   const planningAccess = await planningReadAccess()
   if (!planningAccess || !await authorizeSessionRead(sessionId, planningAccess)) return undefined
-  return db.query.sessions.findFirst({
+  const session = await db.query.sessions.findFirst({
     where: and(
       eq(sessions.id, sessionId),
       eq(sessions.teamId, planningAccess.teamId),
@@ -206,6 +221,17 @@ export async function getSessionById(sessionId: string) {
       },
     },
   })
+  if (!session) return undefined
+  return {
+    ...session,
+    sessionPrescriptions: session.sessionPrescriptions.map((prescription) => ({
+      ...prescription,
+      ...projectVerticalPrescriptionRead({
+        primaryObjective: prescription.primaryObjective,
+        verticalBlockJson: prescription.verticalBlockJson,
+      }),
+    })),
+  }
 }
 
 export async function getSessionGenerationExplanationReview(sessionId: string) {
@@ -336,11 +362,6 @@ export async function createSession(_previousState: SessionFormState, formData: 
 
     const requestedGroups = [...new Set(prescriptions.data.map((prescription) => prescription.groupId))]
     if (requestedGroups.length === 0) return { errorCode: 'groupNotFound' }
-    const groupDecisions = await Promise.all(requestedGroups.map((groupId) =>
-      planningAccess.authorizeGroup(groupId),
-    ))
-    if (!groupDecisions.every(Boolean)) return { errorCode: 'groupNotFound' }
-
     if (data.workoutId) {
       const workout = db.query.workouts.findFirst({
         where: and(
@@ -370,9 +391,25 @@ export async function createSession(_previousState: SessionFormState, formData: 
     const referenceError = validatePrescriptionReferences(prescriptions.data, data.date, planningAccess.teamId)
     if (referenceError) return referenceError
 
+    // Track-adopted provenance requires a verified server-owned Team/Group track registry.
+    // No such authority exists yet: reject adoption rather than trusting client paths.
+    await assertAuthorizedVerticalTrackReferences({
+      prescriptions: prescriptions.data,
+      authorizeTrack: denyUnverifiableVerticalTrackReference,
+    })
+
     const now = new Date().toISOString()
     const sessionId = randomUUID()
-    db.transaction((tx) => {
+    const authorized = await executeAuthorizedSessionMutation({
+      existingGroupIds: [],
+      resultingGroupIds: requestedGroups,
+      authorizeGroup: planningAccess.authorizeGroup,
+      mutate: () => db.transaction((tx) => {
+      // Validate every submitted vertical dose before any Session or prescription write.
+      preflightVerticalSessionEdits({
+        previous: [],
+        edits: prescriptions.data,
+      })
       tx.insert(sessions).values({
         id: sessionId, teamId: planningAccess.teamId, workoutId: data.workoutId,
         date: data.date, title: data.title, type: data.type, locationKey: data.locationKey,
@@ -380,9 +417,23 @@ export async function createSession(_previousState: SessionFormState, formData: 
       }).run()
 
       tx.insert(groupSessionPrescriptions).values(prescriptions.data.map((prescription) => ({
-        id: randomUUID(), sessionId, ...prescription, createdAt: now, updatedAt: now,
+        id: randomUUID(), sessionId,
+        groupId: prescription.groupId,
+        microcycleId: prescription.microcycleId,
+        distanceKm: prescription.distanceKm,
+        durationMin: prescription.durationMin,
+        elevationGain: prescription.elevationGain,
+        intensityMethod: prescription.intensityMethod,
+        zone: prescription.zone,
+        referencePercentage: prescription.referencePercentage,
+        notes: prescription.notes,
+        primaryObjective: prescription.primaryObjective ?? null,
+        verticalBlockJson: writeVerticalBlockJson(prescription.verticalBlock ?? null),
+        createdAt: now, updatedAt: now,
       }))).run()
+      }),
     })
+    if (!authorized) return { errorCode: 'groupNotFound' }
   } catch (error) {
     console.error('Error creating session:', error)
     return { errorCode: 'createFailed' }
@@ -422,6 +473,13 @@ export async function updateSession(_previousState: SessionFormState, formData: 
     const referenceError = validatePrescriptionReferences(prescriptions.data, data.date, planningAccess.teamId)
     if (referenceError) return referenceError
 
+    // Track-adopted provenance requires a verified server-owned Team/Group track registry.
+    // No such authority exists yet: reject adoption rather than trusting client paths.
+    await assertAuthorizedVerticalTrackReferences({
+      prescriptions: prescriptions.data,
+      authorizeTrack: denyUnverifiableVerticalTrackReference,
+    })
+
     if (data.workoutId) {
       const workout = db.query.workouts.findFirst({
         where: and(
@@ -444,7 +502,17 @@ export async function updateSession(_previousState: SessionFormState, formData: 
       : null
     const now = new Date().toISOString()
     const existingPrescriptions = db.select().from(groupSessionPrescriptions)
-      .where(eq(groupSessionPrescriptions.sessionId, sessionId)).all()
+      .where(and(eq(groupSessionPrescriptions.sessionId, sessionId), eq(groupSessionPrescriptions.isDeleted, false))).all()
+    // Legacy omission retains the prior vertical block: reauthorize the effective
+    // track provenance before any Session, prescription or audit write.
+    await assertAuthorizedEffectiveVerticalTrackReferences({
+      previous: existingPrescriptions.map((prescription) => ({
+        microcycleId: prescription.microcycleId,
+        verticalBlockJson: prescription.verticalBlockJson,
+      })),
+      prescriptions: prescriptions.data,
+      authorizeTrack: denyUnverifiableVerticalTrackReference,
+    })
     const prescriptionOwnership = new Map(existingPrescriptions.map((prescription) => [
       prescription.microcycleId,
       prescription.generationOwnership === 'generated'
@@ -467,6 +535,36 @@ export async function updateSession(_previousState: SessionFormState, formData: 
       resultingGroupIds,
       authorizeGroup: planningAccess.authorizeGroup,
       mutate: () => db.transaction((tx) => {
+      preflightVerticalSessionEdits({
+        previous: existingPrescriptions.map((prescription) => ({
+          microcycleId: prescription.microcycleId,
+          elevationGain: prescription.elevationGain,
+          primaryObjective: prescription.primaryObjective,
+          verticalBlockJson: prescription.verticalBlockJson,
+        })),
+        edits: prescriptions.data,
+      })
+      // Preserve the direct per-scope guard required by the prior RED-6
+      // contract; both validations happen before the first durable write.
+      // Preflight every effective vertical prescription before the first write.
+      // A later scope cannot invalidate an earlier durable mutation.
+      for (const prescription of prescriptions.data) {
+        const previousPrescription = existingPrescriptions.find(
+          (existing) => existing.microcycleId === prescription.microcycleId,
+        )
+        const verticalFields = resolveVerticalPrescriptionEditFields({
+          previous: previousPrescription ?? null,
+          primaryObjective: prescription.primaryObjective,
+          verticalBlock: prescription.verticalBlock,
+        })
+        assertVerticalEditElevationConsistency({
+          previousElevationGain: previousPrescription?.elevationGain ?? null,
+          nextElevationGain: prescription.elevationGain,
+          verticalBlockJson: verticalFields.verticalBlockJson,
+          verticalBlockExplicitlyChanged: prescription.verticalBlock !== undefined,
+        })
+      }
+
       tx.update(sessions).set({
         workoutId: data.workoutId, date: data.date, title: data.title, type: data.type,
         locationKey: data.locationKey, trackPath: data.trackPath, structure, notes: data.notes,
@@ -502,14 +600,32 @@ export async function updateSession(_previousState: SessionFormState, formData: 
         const previousPrescription = existingPrescriptions.find(
           (existing) => existing.microcycleId === prescription.microcycleId,
         )
+        const verticalFields = resolveVerticalPrescriptionEditFields({
+          previous: previousPrescription ?? null,
+          primaryObjective: prescription.primaryObjective,
+          verticalBlock: prescription.verticalBlock,
+        })
+        const effectivePrescription = {
+          groupId: prescription.groupId,
+          microcycleId: prescription.microcycleId,
+          distanceKm: prescription.distanceKm,
+          durationMin: prescription.durationMin,
+          elevationGain: prescription.elevationGain,
+          intensityMethod: prescription.intensityMethod,
+          zone: prescription.zone,
+          referencePercentage: prescription.referencePercentage,
+          notes: prescription.notes,
+          ...verticalFields,
+        }
         tx.insert(groupSessionPrescriptions).values({
-          id: randomUUID(), sessionId, ...prescription,
+          id: randomUUID(), sessionId, ...effectivePrescription,
           generationOwnership: prescriptionOwnership.get(prescription.microcycleId) ?? 'manual',
           createdAt: now, updatedAt: now,
         }).onConflictDoUpdate({
           target: [groupSessionPrescriptions.sessionId, groupSessionPrescriptions.microcycleId],
           set: {
-            ...prescription,
+            ...effectivePrescription,
+            ...verticalFields,
             generationOwnership: prescriptionOwnership.get(prescription.microcycleId) ?? 'manual',
             isDeleted: false,
             updatedAt: now,
@@ -523,7 +639,10 @@ export async function updateSession(_previousState: SessionFormState, formData: 
             ownership: prescriptionOwnership.get(prescription.microcycleId) ?? 'manual',
             generationKey: previousPrescription.generationKey,
             previousValue: JSON.stringify(previousPrescription),
-            newValue: JSON.stringify(prescription), changedByUserId: planningAccess.userId,
+            newValue: JSON.stringify({
+              ...effectivePrescription,
+              ...verticalFields,
+            }), changedByUserId: planningAccess.userId,
             createdAt: now, updatedAt: now,
           }).run()
         }

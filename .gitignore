@@ -64,3 +64,6 @@ public/maplibre/
 
 # zip files
 *.zip
+
+# Persistent local bootstrap backups and lock
+/.local-bootstrap/

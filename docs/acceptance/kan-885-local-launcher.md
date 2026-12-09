@@ -1,5 +1,9 @@
 # KAN-885 — Local acceptance Next.js launcher (Windows/Git Bash)
 
+## Policy status (2026-12-09)
+
+Optional exceptional isolated acceptance tool only. Ordinary development uses the original repository, root `sqlite.db`, existing `.env.local` and `pn dev` under AGENTS.md. No persistent external fixture is required by default. The historical KAN-885 evidence and launcher guards remain unchanged.
+
 ## Purpose and boundary
 
 Run the **unchanged Next.js application** locally against one **existing, independently prepared, disposable** SQLite database. `pn acceptance:dev` is **not** a database initializer, migration runner, seeder, Supabase account creator, or identity provisioner. It performs structural/integrity read-only preflight and starts Next on loopback. Real H2 Supabase SSR login and H1/H3/H4A application authorization remain in production application boundaries.

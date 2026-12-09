@@ -74,11 +74,23 @@ function notEvaluatedMetric(
   }
 }
 
+function validOperand(name: TrainingComparisonMetricName, operand: PlanRealMetricOperand): PlanRealMetricOperand {
+  if (operand.state === 'unknown') return operand
+  const expected = name === 'distanceKm' ? 'km' : name === 'durationMin' ? 'min' : name === 'elevationGainM' ? 'm' : null
+  if ((typeof operand.value === 'number' && (!Number.isFinite(operand.value) || operand.value < 0))
+    || (expected !== null && typeof operand.value !== 'number')) {
+    return { state: 'unknown', reason: 'invalid_value', unit: operand.unit }
+  }
+  return operand
+}
+
 function compareMetric(
   name: TrainingComparisonMetricName,
   planned: PlanRealMetricOperand,
   realized: PlanRealMetricOperand,
 ): PlanRealMetricComparison {
+  planned = validOperand(name, planned)
+  realized = validOperand(name, realized)
   if (planned.state === 'unknown') {
     return notEvaluatedMetric(name, planned, realized, planned.reason)
   }
@@ -94,10 +106,13 @@ function compareMetric(
     )
   }
 
-  const bothNumeric = typeof planned.value === 'number' && typeof realized.value === 'number'
-  const absoluteDelta = bothNumeric ? realized.value - planned.value : null
-  const relativeDeltaPercent = bothNumeric && planned.value !== 0
-    ? (absoluteDelta! / planned.value) * 100
+  const plannedValue = planned.value
+  const realizedValue = realized.value
+  const absoluteDelta = typeof plannedValue === 'number' && typeof realizedValue === 'number'
+    ? realizedValue - plannedValue
+    : null
+  const relativeDeltaPercent = absoluteDelta !== null && typeof plannedValue === 'number' && plannedValue !== 0
+    ? (absoluteDelta / plannedValue) * 100
     : null
   const matches = planned.value === realized.value
 
@@ -127,7 +142,7 @@ function unavailableMetrics(
   reason: 'not_observed' | 'no_authoritative_session_link' | 'known_not_completed',
 ): readonly PlanRealMetricComparison[] {
   return (Object.keys(planned) as TrainingComparisonMetricName[]).map(name => {
-    const operand = planned[name]
+    const operand = validOperand(name, planned[name])
     return notEvaluatedMetric(
       name,
       operand,
@@ -177,7 +192,7 @@ export function comparePlannedSession(
       sessionId: planned.sessionId,
       sessionTitle: planned.sessionTitle,
       planning: planned.planning,
-      realized: realizedContext(record),
+      realized: null,
       metrics: unavailableMetrics(planned.metrics, 'no_authoritative_session_link'),
       limitations: ['invalid_or_cross_scope_session_link'],
     }
