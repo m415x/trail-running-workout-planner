@@ -76,14 +76,6 @@ async function main() {
         source.close()
       }
     }
-    const env = {
-      ...process.env,
-      SQLITE_SCENARIO_MODE: '1',
-      SQLITE_DATABASE_PATH: staged,
-      SQLITE_SEED_DISPOSABLE_ACK: '1',
-      TSX_TSCONFIG_PATH: resolve(projectRoot, 'tsconfig.json'),
-    }
-
     // Child seed/migration processes do not need authentication credentials.
     const childEnv: NodeJS.ProcessEnv = {
       NODE_ENV: 'development',
@@ -103,7 +95,6 @@ async function main() {
       SQLITE_SEED_DISPOSABLE_ACK: '1',
       TSX_TSCONFIG_PATH: resolve(projectRoot, 'tsconfig.json'),
     }
-
     const run = (script: string) => {
       const result = spawnSync(
         process.execPath,
