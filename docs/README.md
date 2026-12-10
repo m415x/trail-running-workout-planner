@@ -2,7 +2,7 @@
 
 ## Latest integrated baseline — KAN-593
 
-- [Current handoff](handoffs/current.md), [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), `dev@8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; operator postmerge `pn verify --db` PASS 6/6 (480519 ms). Final documentary checker and administrative/worktree closure pending.
+- [Current handoff](handoffs/current.md), [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), `dev@8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; operator postmerge `pn verify --db` PASS 6/6 (480519 ms). Jira KAN-593/KAN-884 Finalizada; worktree retired, backup and feature ref retained. Final closure publication checker only.
 
 Durable project documentation is organized by purpose. Start here rather than relying on chat history or an old implementation branch.
 
@@ -34,7 +34,7 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
-- [KAN-593 — prescripción vertical integrada](handoffs/kan-593.md) — **current integrated baseline**, [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), merge `8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; premerge and exact-SHA postmerge six-gate PASS, [T8 matrix](acceptance/kan-593-t8-matrix.md), [vertical v1](architecture/planning/vertical-prescription.md). Final documentary checker and administrative/worktree disposition pending. No beta-ready.
+- [KAN-593 — prescripción vertical integrada](handoffs/kan-593.md) — **current integrated baseline**, [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), merge `8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; premerge and exact-SHA postmerge six-gate PASS, [T8 matrix](acceptance/kan-593-t8-matrix.md), [vertical v1](architecture/planning/vertical-prescription.md). Jira KAN-593/KAN-884 Finalizada; worktree retirement PASS. Final closure publication checker only. No beta-ready.
 
 - [KAN-885 — local acceptance launcher integrated handoff](handoffs/kan-885.md) — **previous integrated baseline**: [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84), ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, exact-SHA postmerge operator `pn verify --db` PASS 6/6 (454674 ms), Vercel SUCCESS. Final documentary checker PASS; worktree KAN-885 retired (3 remaining worktrees preserved), feature branch retained; Jira **Finalizada** (comment `15143`). [Runbook](acceptance/kan-885-local-launcher.md). Persistent local bootstrap delivered in KAN-593.
 
