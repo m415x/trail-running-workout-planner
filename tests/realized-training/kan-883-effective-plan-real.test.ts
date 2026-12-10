@@ -184,3 +184,66 @@ test('KAN-883 Coach and SELF use the same read-only reader behind separate autho
   assert.match(self,/readEffectivePlanRealComparison/)
   assert.doesNotMatch(self,/getAthletePlanRealComparisonAction/)
 })
+
+
+// KAN-887 I1: the existing reader must expose a neutral weekly projection
+// without changing the individual H12 comparison or the monthly contract.
+type WeeklyAmount = { state: 'known' | 'incomplete' | 'unknown' | 'empty'; value: number | null }
+type WeeklyMetric = { plannedToCutoff: WeeklyAmount; realizedToCutoff: WeeklyAmount; plannedFullWeek: WeeklyAmount; linkedRealized: WeeklyAmount; freeRealized: WeeklyAmount }
+type WeeklySummary = { cutoffDate: string; distanceKm: WeeklyMetric; elevationGainM: WeeklyMetric }
+type WeeklyReader = (input: Parameters<Reader>[0] & { weeklyCutoffDate: string }) => Promise<{success: boolean; data: (AthletePlanRealComparison & { weeklySummary?: WeeklySummary }) | null}>
+
+test('KAN-887 weekly projection keeps effective plan dates, realized dates and full target independent', async () => {
+  fixture()
+  // Realization this week of a valid Variant session planned next week.
+  sqlite.exec("INSERT INTO sessions(id,team_id,date,title,type) VALUES ('next','team-a','2026-11-30','Next week','Trail'),('future','team-a','2026-11-28','Weekend','Trail')")
+  sqlite.exec("INSERT INTO group_session_prescriptions(id,session_id,group_id,microcycle_id,distance_km,duration_min,elevation_gain) VALUES ('pn','next','group-a','mi-v',8,60,400),('pweekend','future','group-a','mi-v',6,60,300)")
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('log-next','a','next','2026-11-25','completed',8,60,400,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,known_metric_fields) VALUES ('e-next','log-next','manual','[\"distanceKm\",\"elevationGainM\"]')")
+  // The existing planned Wednesday session was actually performed on Friday.
+  sqlite.exec("UPDATE workout_logs SET date='2026-11-27' WHERE id='log-a'")
+  const reader = await load() as WeeklyReader
+  const before = snapshot()
+  sqlite.pragma('query_only = ON')
+  try {
+    const result = await reader({ athleteId:'a', teamId:'team-a', window, resolvePlanning, weeklyCutoffDate:'2026-11-26' })
+    assert.equal(result.success,true)
+    assert.ok(result.data)
+    const summary = result.data.weeklySummary
+    assert.ok(summary, 'KAN-887 requires a weekly summary at the shared reader boundary')
+    assert.equal(summary.cutoffDate,'2026-11-26')
+    assert.equal(summary.distanceKm.plannedToCutoff.value,20)
+    assert.equal(summary.distanceKm.plannedFullWeek.value,26)
+    assert.equal(summary.distanceKm.linkedRealized.value,20)
+    assert.equal(summary.distanceKm.freeRealized.value,5)
+    assert.equal(summary.distanceKm.realizedToCutoff.value,25)
+    assert.equal(summary.elevationGainM.plannedToCutoff.value,2700)
+    assert.equal(summary.elevationGainM.plannedFullWeek.value,3000)
+    assert.equal(summary.elevationGainM.realizedToCutoff.value,1300)
+    assert.equal(item(result.data,'s').realized?.recordId,'log-a','individual H12 remains intact')
+    assert.doesNotMatch(JSON.stringify(result),/log-invalid|log-other|foreign-session/)
+    const denied = await reader({athleteId:'foreign',teamId:'team-a',window,resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+    assert.deepEqual(denied,{success:false,data:null})
+  } finally {
+    sqlite.pragma('query_only = OFF')
+    assert.deepEqual(snapshot(),before)
+  }
+})
+
+test('KAN-887 weekly metric completeness distinguishes known zero and missing evidence', async () => {
+  fixture()
+  setRevision('av',null)
+  setRevision('am',0,{kind:'rescheduled',date:'2026-11-24'})
+  sqlite.exec("DELETE FROM workout_logs WHERE id IN ('log-a','log-m')")
+  const reader=await load() as WeeklyReader
+  const result=await reader({athleteId:'a',teamId:'team-a',window,resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+  assert.ok(result.data?.weeklySummary,'KAN-887 weekly evidence projection required')
+  const summary=result.data.weeklySummary
+  assert.deepEqual(summary.elevationGainM.plannedToCutoff,{state:'incomplete',value:0})
+  assert.equal(summary.distanceKm.realizedToCutoff.state,'incomplete')
+  assert.equal(summary.distanceKm.realizedToCutoff.value,5)
+  assert.equal(summary.elevationGainM.realizedToCutoff.value,0)
+  assert.equal(summary.elevationGainM.realizedToCutoff.state,'incomplete')
+  const monthly=await reader({athleteId:'a',teamId:'team-a',window:{kind:'month',startDate:'2026-11-01',endDate:'2026-11-30'},resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+  assert.equal(monthly.data?.weeklySummary,undefined)
+})
