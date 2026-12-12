@@ -31,6 +31,21 @@
       "durationMin": "Duration",
       "elevationGainM": "D+",
       "intensity": "Intensity / effort"
+    },
+    "weekly": {
+      "title": "Weekly progress",
+      "cutoff": "Through",
+      "distance": "Distance (km)",
+      "gain": "Elevation gain (m)",
+      "planned": "Planned through cutoff",
+      "realized": "Recorded through cutoff",
+      "full": "Full weekly plan",
+      "linked": "Linked activity",
+      "free": "Free activity",
+      "incomplete": "known subtotal — incomplete",
+      "unknown": "Unknown",
+      "empty": "No evidence",
+      "note": "Current effective plan; not a historical snapshot. Free activity does not establish completion of a prescribed session."
     }
   }
 }
