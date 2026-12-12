@@ -5,8 +5,8 @@ import { resolveAthleteSessionPrescription } from '@/lib/planning-cohorts/athlet
 import { resolveAthleteEffectiveVerticalSession } from '@/lib/athlete-planning/effective-vertical-session'
 import type { AthletePlanningResolution } from '@/lib/planning-cohorts/planning-resolution'
 import type { PersistedAthleteSessionAdjustmentRevision } from '@/lib/planning-cohorts/athlete-session-adjustment-persistence'
-import { listRealizedTrainingRecordsForAthleteInDateRange } from './realized-training-repository'
-import { buildWeeklyPlanRealSummary } from '../training-analytics/weekly-plan-real'
+import { listRealizedTrainingRecordsForAthleteInDateRange, listRelatedRealizedTrainingRecords } from './realized-training-repository'
+import { buildWeeklyPlanRealSummary, prepareWeeklyEvidence } from '../training-analytics/weekly-plan-real'
 import { buildAthletePlanRealComparison } from './plan-real-comparison-service'
 import type { PlannedSessionComparisonInput } from './plan-real-comparison'
 import type { PlanRealComparisonWindow, PlanRealMetricOperand, PlanRealPlanningResolutionLimitation } from '@/types/training/plan-real-comparison.types'
@@ -33,6 +33,7 @@ export async function readEffectivePlanRealComparison(input: {
   teamId: string
   window: PlanRealComparisonWindow
   weeklyCutoffDate?: string
+  includeFourWeekSeries?: boolean
   resolvePlanning: (date: string) => Promise<AthletePlanningResolution | null>
 }) {
   const { athleteId, teamId, window } = input
@@ -44,8 +45,16 @@ export async function readEffectivePlanRealComparison(input: {
 
   const cutoff = window.kind === 'week' ? input.weeklyCutoffDate : undefined
   if (cutoff !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(cutoff) || cutoff < window.startDate || cutoff > window.endDate)) return unavailable
-  const records = listRealizedTrainingRecordsForAthleteInDateRange(athleteId, teamId, window.startDate, window.endDate)
+  const shift = (date: string, days: number) => {
+    const value = new Date(date + 'T00:00:00Z')
+    value.setUTCDate(value.getUTCDate() + days)
+    return value.toISOString().slice(0, 10)
+  }
+  const seriesRequested = cutoff !== undefined && input.includeFourWeekSeries === true
+  const analysisStart = seriesRequested ? shift(window.startDate, -21) : window.startDate
+  const records = listRealizedTrainingRecordsForAthleteInDateRange(athleteId, teamId, analysisStart, window.endDate)
   const linkedIds = cutoff === undefined ? [] : records.flatMap(r => r.sessionId === null ? [] : [r.sessionId])
+  const inAnalysis = (date: string) => date >= analysisStart && date <= window.endDate
 
   // Include out-of-window original dates only for own exact-source adjustments,
   // so rescheduling into the window retains original planning authority.
@@ -62,7 +71,7 @@ export async function readEffectivePlanRealComparison(input: {
   const movedIds = new Set(revisions.flatMap(r => {
     const assignment = (r.payload as Partial<PersistedAthleteSessionAdjustmentRevision['payload']> | null)?.assignment
     return r.state === 'active' && assignment?.kind === 'rescheduled'
-      && typeof assignment.date === 'string' && assignment.date >= window.startDate && assignment.date <= window.endDate
+      && typeof assignment.date === 'string' && inAnalysis(assignment.date)
       ? [r.adjustmentId] : []
   }))
   const adjustedIds = adjustments.filter(a => movedIds.has(a.id)).map(a => a.sourcePrescriptionId)
@@ -71,7 +80,7 @@ export async function readEffectivePlanRealComparison(input: {
     .where(and(inArray(groupSessionPrescriptions.id, adjustedIds), eq(groupSessionPrescriptions.isDeleted, false)))
     .all().map(r => r.id) : []
   const candidateIds = [...new Set([...adjustedSessionIds, ...linkedIds])]
-  const originalWindow = and(gte(sessions.date, window.startDate), lte(sessions.date, window.endDate))
+  const originalWindow = and(gte(sessions.date, analysisStart), lte(sessions.date, window.endDate))
   const rows = db.select({
     session: { id: sessions.id, date: sessions.date, type: sessions.type, workoutId: sessions.workoutId, title: sessions.title },
     prescription: groupSessionPrescriptions,
@@ -107,13 +116,18 @@ export async function readEffectivePlanRealComparison(input: {
 
   const plannedSessions: PlannedSessionComparisonInput[] = []
   const weeklyEligible = new Set<string>()
+  const legacyCandidateIds = new Set([...adjustedSessionIds, ...records.filter(r => r.date >= window.startDate && r.date <= window.endDate).flatMap(r => r.sessionId === null ? [] : [r.sessionId])])
+  const legacyLimitations: PlanRealPlanningResolutionLimitation[] = []
   const planningLimitations: PlanRealPlanningResolutionLimitation[] = []
+  let legacyCandidate = false
   const limit = (value: PlanRealPlanningResolutionLimitation) => {
+    if (legacyCandidate && !legacyLimitations.some(x => x.date === value.date && x.reason === value.reason)) legacyLimitations.push(value)
     if (!planningLimitations.some(x => x.date === value.date && x.reason === value.reason)) planningLimitations.push(value)
   }
   const inWindow = (date: string) => date >= window.startDate && date <= window.endDate
   for (const candidates of bySession.values()) {
     const session = candidates[0].session
+    legacyCandidate = (session.date >= window.startDate && session.date <= window.endDate) || legacyCandidateIds.has(session.id)
     const planning = planningByDate.get(session.date)!
     if (planning.status !== 'resolved') {
       if (planning.status === 'none') limit({ date: session.date, status: 'none', reason: planning.reason, conflictingIds: [] })
@@ -156,7 +170,7 @@ export async function readEffectivePlanRealComparison(input: {
       continue
     }
     weeklyEligible.add(session.id)
-    if (!inWindow(effective.session.date)) continue
+    if (!inAnalysis(effective.session.date)) continue
     const p = effective.prescription
     plannedSessions.push({
       teamId, athleteId, date: effective.session.date, sessionId: session.id, sessionTitle: session.title,
@@ -171,12 +185,30 @@ export async function readEffectivePlanRealComparison(input: {
     })
   }
 
-  const eligible = new Set(plannedSessions.map(s => s.sessionId))
+  const currentPlanned = plannedSessions.filter(s => inWindow(s.date))
+  const eligible = new Set(currentPlanned.map(s => s.sessionId))
+  const currentRecords = records.filter(r => inWindow(r.date))
+  // Extend the evidence only by explicit identity, not an arbitrary historical scan.
+  const sourceKeys = records.flatMap(r => r.provenance.source !== 'manual' && r.provenance.sourceActivityId?.trim()
+    ? [{ source: r.provenance.source, sourceActivityId: r.provenance.sourceActivityId.trim() }] : [])
+  const related = cutoff === undefined ? [] : listRelatedRealizedTrainingRecords(athleteId, teamId, [...weeklyEligible], sourceKeys)
+  const allRecords = [...new Map([...records, ...related].map(r => [r.id, r])).values()]
+  const validRecords = allRecords.filter(r => r.sessionId === null || weeklyEligible.has(r.sessionId))
+  const prepared = prepareWeeklyEvidence(validRecords)
+  const summarize = (w: PlanRealComparisonWindow, end: string) => buildWeeklyPlanRealSummary({
+    window: w, cutoff: end, plannedSessions, records: validRecords, eligibleSessionIds: weeklyEligible, planningLimitations, prepared,
+  })
+  const weeklySummary = cutoff === undefined ? undefined : summarize(window, cutoff)
+  const weeklySeries = seriesRequested && cutoff !== undefined ? [3, 2, 1, 0].map(offset => {
+    const startDate = shift(window.startDate, -7 * offset)
+    const endDate = shift(window.endDate, -7 * offset)
+    return { startDate, endDate, ...summarize({ kind: 'week', startDate, endDate }, offset === 0 ? cutoff : endDate) }
+  }) : undefined
   return {
     success: true as const,
     data: { ...buildAthletePlanRealComparison({
-      teamId, athleteId, window, plannedSessions, planningLimitations,
-      realizedRecords: records.filter(r => r.sessionId === null || eligible.has(r.sessionId)),
-    }), ...(cutoff === undefined ? {} : { weeklySummary: buildWeeklyPlanRealSummary({ window, cutoff, plannedSessions, records, eligibleSessionIds: weeklyEligible, planningLimitations }) }) },
+      teamId, athleteId, window, plannedSessions: currentPlanned, planningLimitations: legacyLimitations,
+      realizedRecords: currentRecords.filter(r => r.sessionId === null || eligible.has(r.sessionId)),
+    }), ...(weeklySummary === undefined ? {} : { weeklySummary }), ...(weeklySeries === undefined ? {} : { weeklySeries }) },
   }
 }
