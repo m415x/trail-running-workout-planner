@@ -152,4 +152,22 @@ export interface AthletePlanRealComparison {
   readonly window: PlanRealComparisonWindow
   readonly items: readonly PlanRealComparisonItem[]
   readonly planningLimitations: readonly PlanRealPlanningResolutionLimitation[]
+  readonly weeklySummary?: WeeklyPlanRealSummary
+}
+
+export interface WeeklyPlanRealAmount {
+  readonly state: 'known' | 'incomplete' | 'unknown' | 'empty'
+  readonly value: number | null
+}
+export interface WeeklyPlanRealMetric {
+  readonly plannedToCutoff: WeeklyPlanRealAmount
+  readonly realizedToCutoff: WeeklyPlanRealAmount
+  readonly plannedFullWeek: WeeklyPlanRealAmount
+  readonly linkedRealized: WeeklyPlanRealAmount
+  readonly freeRealized: WeeklyPlanRealAmount
+}
+export interface WeeklyPlanRealSummary {
+  readonly cutoffDate: string
+  readonly distanceKm: WeeklyPlanRealMetric
+  readonly elevationGainM: WeeklyPlanRealMetric
 }
