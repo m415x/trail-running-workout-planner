@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, desc, eq, gte, lte } from 'drizzle-orm'
+import { and, desc, eq, gte, lte, inArray, or, sql } from 'drizzle-orm'
 
 import { db } from '@/db'
 import { athleteProfiles, sessions, workoutLogs } from '@/db/schema'
@@ -209,4 +209,28 @@ export function createManualRealizedTrainingRecord(
   }
 
   return persisted
+}
+
+/** Recover only records sharing an authoritative session or stable imported
+ * identity with the requested evidence. Scope remains athlete and Team owned.
+ */
+export function listRelatedRealizedTrainingRecords(
+  athleteId: string,
+  teamId: string,
+  sessionIds: readonly string[],
+  sourceKeys: readonly { source: RealizedTrainingRecord['provenance']['source']; sourceActivityId: string }[],
+): RealizedTrainingRecord[] {
+  const predicates = [
+    ...(sessionIds.length ? [inArray(workoutLogs.sessionId, [...sessionIds])] : []),
+    ...sourceKeys.map(key => and(eq(workoutLogEvidence.source, key.source), sql`trim(${workoutLogEvidence.sourceActivityId}) = ${key.sourceActivityId}`)),
+  ]
+  if (!predicates.length) return []
+  return db.select({ log: workoutLogs, evidence: workoutLogEvidence, teamId: athleteProfiles.teamId })
+    .from(workoutLogs)
+    .innerJoin(athleteProfiles, eq(workoutLogs.athleteId, athleteProfiles.id))
+    .leftJoin(workoutLogEvidence, eq(workoutLogEvidence.workoutLogId, workoutLogs.id))
+    .where(and(eq(workoutLogs.athleteId, athleteId), eq(athleteProfiles.teamId, teamId),
+      eq(workoutLogs.isDeleted, false), eq(athleteProfiles.isDeleted, false), or(...predicates)))
+    .orderBy(desc(workoutLogs.date), desc(workoutLogs.loggedAt))
+    .all().map(normalizePersistenceRow)
 }
