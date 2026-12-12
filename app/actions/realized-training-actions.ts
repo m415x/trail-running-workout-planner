@@ -257,11 +257,12 @@ export async function getRealizedTrainingCalendarForAthleteAction(
 export async function getAthletePlanRealComparisonAction(
   athleteId: string,
   window: PlanRealComparisonWindow,
+  weeklyCutoffDate?: string,
 ) {
   const athlete = await getAthleteById(athleteId)
   if (!athlete) return { success: false as const, data: null }
   return readEffectivePlanRealComparison({
-    athleteId: athlete.id, teamId: athlete.teamId, window,
+    athleteId: athlete.id, teamId: athlete.teamId, window, weeklyCutoffDate,
     resolvePlanning: async date => (await getAthletePlanningResolutionOnDate(athlete.id, date))?.resolution ?? null,
   })
 }
