@@ -6,6 +6,7 @@ import { resolveAthleteEffectiveVerticalSession } from '@/lib/athlete-planning/e
 import type { AthletePlanningResolution } from '@/lib/planning-cohorts/planning-resolution'
 import type { PersistedAthleteSessionAdjustmentRevision } from '@/lib/planning-cohorts/athlete-session-adjustment-persistence'
 import { listRealizedTrainingRecordsForAthleteInDateRange } from './realized-training-repository'
+import { buildWeeklyPlanRealSummary } from '../training-analytics/weekly-plan-real'
 import { buildAthletePlanRealComparison } from './plan-real-comparison-service'
 import type { PlannedSessionComparisonInput } from './plan-real-comparison'
 import type { PlanRealComparisonWindow, PlanRealMetricOperand, PlanRealPlanningResolutionLimitation } from '@/types/training/plan-real-comparison.types'
@@ -31,6 +32,7 @@ export async function readEffectivePlanRealComparison(input: {
   athleteId: string
   teamId: string
   window: PlanRealComparisonWindow
+  weeklyCutoffDate?: string
   resolvePlanning: (date: string) => Promise<AthletePlanningResolution | null>
 }) {
   const { athleteId, teamId, window } = input
@@ -39,6 +41,11 @@ export async function readEffectivePlanRealComparison(input: {
   const athlete = db.select({ id: athleteProfiles.id }).from(athleteProfiles)
     .where(and(eq(athleteProfiles.id, athleteId), eq(athleteProfiles.teamId, teamId), eq(athleteProfiles.isDeleted, false))).get()
   if (!athlete) return unavailable
+
+  const cutoff = window.kind === 'week' ? input.weeklyCutoffDate : undefined
+  if (cutoff !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(cutoff) || cutoff < window.startDate || cutoff > window.endDate)) return unavailable
+  const records = listRealizedTrainingRecordsForAthleteInDateRange(athleteId, teamId, window.startDate, window.endDate)
+  const linkedIds = cutoff === undefined ? [] : records.flatMap(r => r.sessionId === null ? [] : [r.sessionId])
 
   // Include out-of-window original dates only for own exact-source adjustments,
   // so rescheduling into the window retains original planning authority.
@@ -63,6 +70,7 @@ export async function readEffectivePlanRealComparison(input: {
     .from(groupSessionPrescriptions)
     .where(and(inArray(groupSessionPrescriptions.id, adjustedIds), eq(groupSessionPrescriptions.isDeleted, false)))
     .all().map(r => r.id) : []
+  const candidateIds = [...new Set([...adjustedSessionIds, ...linkedIds])]
   const originalWindow = and(gte(sessions.date, window.startDate), lte(sessions.date, window.endDate))
   const rows = db.select({
     session: { id: sessions.id, date: sessions.date, type: sessions.type, workoutId: sessions.workoutId, title: sessions.title },
@@ -81,7 +89,7 @@ export async function readEffectivePlanRealComparison(input: {
     .leftJoin(groupTrainingPlans, eq(macrocycles.groupTrainingPlanId, groupTrainingPlans.id))
     .leftJoin(athleteGroups, eq(groupTrainingPlans.groupId, athleteGroups.id))
     .where(and(eq(sessions.teamId, teamId), eq(sessions.isDeleted, false),
-      adjustedSessionIds.length ? or(originalWindow, inArray(sessions.id, adjustedSessionIds)) : originalWindow)).all()
+      candidateIds.length ? or(originalWindow, inArray(sessions.id, candidateIds)) : originalWindow)).all()
 
 
   const bySession = new Map<string, typeof rows>()
@@ -98,6 +106,7 @@ export async function readEffectivePlanRealComparison(input: {
   }
 
   const plannedSessions: PlannedSessionComparisonInput[] = []
+  const weeklyEligible = new Set<string>()
   const planningLimitations: PlanRealPlanningResolutionLimitation[] = []
   const limit = (value: PlanRealPlanningResolutionLimitation) => {
     if (!planningLimitations.some(x => x.date === value.date && x.reason === value.reason)) planningLimitations.push(value)
@@ -146,6 +155,7 @@ export async function readEffectivePlanRealComparison(input: {
       conflict('invalid-athlete-adjustment')
       continue
     }
+    weeklyEligible.add(session.id)
     if (!inWindow(effective.session.date)) continue
     const p = effective.prescription
     plannedSessions.push({
@@ -161,13 +171,12 @@ export async function readEffectivePlanRealComparison(input: {
     })
   }
 
-  const records = listRealizedTrainingRecordsForAthleteInDateRange(athleteId, teamId, window.startDate, window.endDate)
   const eligible = new Set(plannedSessions.map(s => s.sessionId))
   return {
     success: true as const,
-    data: buildAthletePlanRealComparison({
+    data: { ...buildAthletePlanRealComparison({
       teamId, athleteId, window, plannedSessions, planningLimitations,
       realizedRecords: records.filter(r => r.sessionId === null || eligible.has(r.sessionId)),
-    }),
+    }), ...(cutoff === undefined ? {} : { weeklySummary: buildWeeklyPlanRealSummary({ window, cutoff, plannedSessions, records, eligibleSessionIds: weeklyEligible, planningLimitations }) }) },
   }
 }
