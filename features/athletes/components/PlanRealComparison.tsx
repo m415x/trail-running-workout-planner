@@ -8,6 +8,7 @@ import type {
   PlanRealMetricOperand,
   PlanRealMetricUnit,
 } from '@/types'
+import type { WeeklyPlanRealAmount, WeeklyPlanRealSummary } from '@/types/training/plan-real-comparison.types'
 import { cn } from '@/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@ui/accordion'
 import { Badge } from '@ui/badge'
@@ -76,6 +77,30 @@ function formatDelta(value: number | null, unit: PlanRealMetricUnit | null, loca
   return `${formatted} ${formatUnit(unit, locale)}`
 }
 
+function WeeklySummary({ summary, locale }: { summary: WeeklyPlanRealSummary; locale: string }) {
+  const en = locale === 'en'
+  const labels = en
+    ? { title: 'Weekly progress', cutoff: 'Through', distance: 'Distance (km)', gain: 'Elevation gain (m)', planned: 'Planned through cutoff', realized: 'Recorded through cutoff', full: 'Full weekly plan', linked: 'Linked activity', free: 'Free activity', incomplete: 'known subtotal — incomplete', unknown: 'Unknown', empty: 'No evidence', note: 'Current effective plan; not a historical snapshot. Free activity does not establish completion of a prescribed session.' }
+    : { title: 'Seguimiento semanal', cutoff: 'Corte inclusive', distance: 'Distancia (km)', gain: 'Desnivel positivo (m)', planned: 'Planificado al corte', realized: 'Registrado al corte', full: 'Plan semanal completo', linked: 'Actividad vinculada', free: 'Actividad libre', incomplete: 'subtotal conocido — incompleto', unknown: 'Desconocido', empty: 'Sin evidencia', note: 'Plan efectivo actual; no es una reconstrucción histórica. La actividad libre no acredita la ejecución de una prescripción.' }
+  function format(amount: WeeklyPlanRealAmount) {
+    if (amount.value === null) return amount.state === 'empty' ? labels.empty : labels.unknown
+    const number = new Intl.NumberFormat(en ? 'en-US' : 'es-AR', { maximumFractionDigits: 2 }).format(amount.value)
+    return amount.state === 'incomplete' ? number + ' · ' + labels.incomplete : number
+  }
+  const rows = [['plannedToCutoff', labels.planned], ['realizedToCutoff', labels.realized], ['plannedFullWeek', labels.full], ['linkedRealized', labels.linked], ['freeRealized', labels.free]] as const
+  return (
+    <section aria-label={labels.title} className='mb-4 space-y-3 rounded-lg border p-3'>
+      <h4 className='font-semibold'>{labels.title}</h4>
+      <p className='text-sm'>{labels.cutoff}: {summary.cutoffDate}</p>
+      <table className='w-full table-fixed break-words text-sm'>
+        <thead><tr><th scope='col' className='w-2/5'></th><th scope='col'>{labels.distance}</th><th scope='col'>{labels.gain}</th></tr></thead>
+        <tbody>{rows.map(([key, label]) => <tr key={key} className='border-t'><th scope='row' className='py-2 text-left font-normal'>{label}</th><td className='p-1 text-center'>{format(summary.distanceKm[key])}</td><td className='p-1 text-center'>{format(summary.elevationGainM[key])}</td></tr>)}</tbody>
+      </table>
+      <p className='text-sm text-muted-foreground'>{labels.note}</p>
+    </section>
+  )
+}
+
 export function PlanRealComparison({
   comparison,
   locale,
@@ -141,6 +166,7 @@ export function PlanRealComparison({
               </Link>
             </div>
 
+            {comparison.weeklySummary && <WeeklySummary summary={comparison.weeklySummary} locale={locale} />}
             <div className='space-y-4'>
               {comparison.planningLimitations.length > 0 && (
                 <div role='alert' className='rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm'>
