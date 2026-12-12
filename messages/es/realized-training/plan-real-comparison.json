@@ -4,7 +4,8 @@
     "description": "Comparación explicable por sesión. Los datos ausentes permanecen desconocidos y no cuentan como incumplimiento.",
     "window": {
       "week": "Semana",
-      "month": "Mes"
+      "month": "Mes",
+      "fourWeeks": "Últimas 4 semanas"
     },
     "empty": "No hay sesiones planificadas ni entrenamientos realizados en este período.",
     "planningLimitations": "Hay {count, plural, one {# fecha cuya planificación no pudo resolverse} other {# fechas cuya planificación no pudo resolverse}}.",
@@ -46,6 +47,15 @@
       "unknown": "Desconocido",
       "empty": "Sin evidencia",
       "note": "Plan efectivo actual; no es una reconstrucción histórica. La actividad libre no acredita la ejecución de una prescripción."
+    },
+    "series": {
+      "title": "Evolución de cuatro semanas",
+      "week": "Semana",
+      "partial": "Semana parcial",
+      "legend": "Sólido: plan al corte; contorno: realizado al corte. Un asterisco indica evidencia incompleta; los valores desconocidos no tienen barra.",
+      "detail": "Detalle de sesiones de la semana actual",
+      "chart": "Gráfico de comparación semanal",
+      "zero": "Cero conocido"
     }
   }
 }
