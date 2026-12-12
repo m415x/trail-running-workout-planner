@@ -16,6 +16,7 @@ import { PlanRealComparison } from '@/features/athletes/components/PlanRealCompa
 import { RealizedTrainingCalendar } from '@/features/athletes/components/RealizedTrainingCalendar'
 import { RealizedTrainingHistory } from '@/features/athletes/components/RealizedTrainingHistory'
 import { TrainingLoadSummary } from '@/features/athletes/components/TrainingLoadSummary'
+import { resolveApplicationRegionalContext } from '@/lib/regionalization/application-regional-context'
 import { deriveAthleteAdherence } from '@/lib/adherence/athlete-adherence'
 import { projectAthleteAdministrativeRead } from '@/lib/athletes/administrative-read-model'
 import type { RealizedTrainingCorrectionRecord } from '@/types/training/realized-training-correction.types'
@@ -65,9 +66,9 @@ function comparisonWindow(today: string, kind: 'week' | 'month') {
   return { kind, startDate: formatISODate(start), endDate: formatISODate(end) }
 }
 
-function todayInArgentina() {
+function todayInArgentina(locale: string) {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: resolveApplicationRegionalContext({ language: locale === 'en' ? 'en' : 'es' }).timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -81,7 +82,7 @@ function athletePath(locale: string, athleteId: string) {
 
 export default async function AthleteTrainingPage({ params, searchParams }: AthleteTrainingPageProps) {
   const [{ locale, athleteId }, query] = await Promise.all([params, searchParams])
-  const today = todayInArgentina()
+  const today = todayInArgentina(locale)
   const { startDate, endDate } = calendarWindow(today)
   const loadWindow = trainingLoadWindow(today)
   const comparisonKind = query.comparison === 'month' ? 'month' as const : 'week' as const
@@ -90,7 +91,7 @@ export default async function AthleteTrainingPage({ params, searchParams }: Athl
     getAthleteById(athleteId),
     getRealizedTrainingHistoryForAthleteAction(athleteId),
     getRealizedTrainingCalendarForAthleteAction(athleteId, startDate, endDate, today),
-    getAthletePlanRealComparisonAction(athleteId, planRealWindow),
+    getAthletePlanRealComparisonAction(athleteId, planRealWindow, comparisonKind === 'week' ? today : undefined),
     getAthleteAdherenceTrendAction(athleteId, today),
     getAthleteTrainingLoadAction(athleteId, loadWindow.startDate, loadWindow.endDate),
   ])
