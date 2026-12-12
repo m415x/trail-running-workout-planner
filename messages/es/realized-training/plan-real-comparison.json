@@ -31,6 +31,21 @@
       "durationMin": "Duración",
       "elevationGainM": "D+",
       "intensity": "Intensidad / esfuerzo"
+    },
+    "weekly": {
+      "title": "Seguimiento semanal",
+      "cutoff": "Corte inclusive",
+      "distance": "Distancia (km)",
+      "gain": "Desnivel positivo (m)",
+      "planned": "Planificado al corte",
+      "realized": "Registrado al corte",
+      "full": "Plan semanal completo",
+      "linked": "Actividad vinculada",
+      "free": "Actividad libre",
+      "incomplete": "subtotal conocido — incompleto",
+      "unknown": "Desconocido",
+      "empty": "Sin evidencia",
+      "note": "Plan efectivo actual; no es una reconstrucción histórica. La actividad libre no acredita la ejecución de una prescripción."
     }
   }
 }
