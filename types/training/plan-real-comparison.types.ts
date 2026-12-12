@@ -153,6 +153,7 @@ export interface AthletePlanRealComparison {
   readonly items: readonly PlanRealComparisonItem[]
   readonly planningLimitations: readonly PlanRealPlanningResolutionLimitation[]
   readonly weeklySummary?: WeeklyPlanRealSummary
+  readonly weeklySeries?: readonly WeeklyPlanRealSeriesWeek[]
 }
 
 export interface WeeklyPlanRealAmount {
@@ -170,4 +171,9 @@ export interface WeeklyPlanRealSummary {
   readonly cutoffDate: string
   readonly distanceKm: WeeklyPlanRealMetric
   readonly elevationGainM: WeeklyPlanRealMetric
+}
+
+export interface WeeklyPlanRealSeriesWeek extends WeeklyPlanRealSummary {
+  readonly startDate: string
+  readonly endDate: string
 }
