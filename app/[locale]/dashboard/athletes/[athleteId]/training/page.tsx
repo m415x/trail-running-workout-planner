@@ -91,7 +91,7 @@ export default async function AthleteTrainingPage({ params, searchParams }: Athl
     getAthleteById(athleteId),
     getRealizedTrainingHistoryForAthleteAction(athleteId),
     getRealizedTrainingCalendarForAthleteAction(athleteId, startDate, endDate, today),
-    getAthletePlanRealComparisonAction(athleteId, planRealWindow, comparisonKind === 'week' ? today : undefined),
+    getAthletePlanRealComparisonAction(athleteId, planRealWindow, comparisonKind === 'week' ? today : undefined, query.comparison === 'four-weeks'),
     getAthleteAdherenceTrendAction(athleteId, today),
     getAthleteTrainingLoadAction(athleteId, loadWindow.startDate, loadWindow.endDate),
   ])
@@ -168,6 +168,7 @@ export default async function AthleteTrainingPage({ params, searchParams }: Athl
         locale={locale}
         weekHref={`${trainingPath}?comparison=week`}
         monthHref={`${trainingPath}?comparison=month`}
+        seriesHref={`${trainingPath}?comparison=four-weeks`}
       />
 
       <RealizedTrainingCalendar
