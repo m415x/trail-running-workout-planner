@@ -48,10 +48,9 @@ export function buildWeeklyPlanRealSummary(input: {
   const { window, cutoff } = input
   const through = (date: string) => date >= window.startDate && date <= cutoff
   const planned = input.plannedSessions.filter(s => through(s.date))
-  const valid = input.records.filter(r => r.sessionId === null || (input.eligibleSessionIds.has(r.sessionId) && hasAuthoritativeSessionLink(r)))
-  const prepared = input.prepared ?? prepareWeeklyEvidence(valid)
+  const prepared = input.prepared ?? prepareWeeklyEvidence(input.records)
   const { counts, ambiguous } = prepared
-  const observed = prepared.records.filter(r => through(r.date) && (r.sessionId === null || input.eligibleSessionIds.has(r.sessionId)))
+  const observed = prepared.records.filter(r => through(r.date) && (r.sessionId === null || (input.eligibleSessionIds.has(r.sessionId) && hasAuthoritativeSessionLink(r))))
   const linked = observed.filter(r => r.sessionId !== null)
   const free = observed.filter(r => r.sessionId === null)
   const missing = planned.some(s => !linked.some(r => r.sessionId === s.sessionId && r.status === 'missed' || r.sessionId === s.sessionId && (r.status === 'completed' || r.status === 'partial')))
