@@ -325,3 +325,18 @@ test('KAN-888 conflicting linked rows across weeks and imported identities canno
   assert.equal(series[3].distanceKm.freeRealized.value,5)
   assert.equal(series[3].distanceKm.realizedToCutoff.value,17)
 })
+
+
+test('KAN-891 imported identity with an invalid linked representation cannot be counted as free volume', async () => {
+  fixture()
+  // Same imported activity: a free row in the visible week and an incompatible
+  // foreign-session link outside the window. The latter is conflict evidence,
+  // never a contribution or a disclosure of the foreign session.
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('free-import','a',NULL,'2026-11-25','completed',40,60,4000,'now'),('invalid-import','a','foreign-session','2026-10-30','completed',40,60,4000,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,source_activity_id,known_metric_fields) VALUES ('e-free-import','free-import','imported','mixed-link','[\"distanceKm\",\"elevationGainM\"]'),('e-invalid-import','invalid-import','imported','mixed-link','[\"distanceKm\",\"elevationGainM\"]')")
+  const series = await readSeries(await load() as SeriesReader)
+  assert.deepEqual(series[3].distanceKm.freeRealized, { state: 'incomplete', value: 5 }, 'invalid linked identity must not become free volume')
+  assert.deepEqual(series[3].elevationGainM.freeRealized, { state: 'incomplete', value: 0 })
+  assert.equal(series[3].distanceKm.realizedToCutoff.value, 27)
+  assert.doesNotMatch(JSON.stringify(series), /invalid-import|foreign-session|mixed-link/)
+})
