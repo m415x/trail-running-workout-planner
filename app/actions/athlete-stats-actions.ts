@@ -9,7 +9,9 @@ import { loadAthleteRaceRegistrations } from '@/lib/athlete-stats/athlete-race-r
 import { createAthleteStatsAction } from '@/lib/athlete-stats/athlete-stats-action'
 import { createAthleteStatsProductionSources } from '@/lib/athlete-stats/athlete-stats-production-wiring'
 import { loadAthleteStatsProjectionInput } from '@/lib/athlete-stats/athlete-stats-source-adapter'
-import type { AthleteStatsReadRequest } from '@/lib/athlete-stats/athlete-stats-read-service'
+import { readCurrentAthletePlanRealStats, type AthletePlanRealStatsRequest, type AthleteStatsReadRequest } from '@/lib/athlete-stats/athlete-stats-read-service'
+import { getSelfAthletePlanRealComparison } from '@/lib/athlete-stats/athlete-stats-self-comparison'
+import { resolveApplicationRegionalContext } from '@/lib/regionalization/application-regional-context'
 
 const productionSources = createAthleteStatsProductionSources()
 
@@ -54,4 +56,17 @@ export async function getCurrentAthleteRaceRegistrationsAction({
   } catch {
     return { status: 'error' as const }
   }
+}
+
+/** Read-only Athlete Stats comparison. H5B resolves the subject on every request. */
+export async function getCurrentAthletePlanRealStatsAction(request: AthletePlanRealStatsRequest) {
+  return readCurrentAthletePlanRealStats(request, {
+    resolveCurrentAthlete: resolveCurrentAthleteStatsSubject,
+    today: () => new Intl.DateTimeFormat('en-CA', {
+      timeZone: resolveApplicationRegionalContext({ language: 'es' }).timeZone,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date()),
+    loadComparison: (subject, window, cutoff, includeSeries) =>
+      getSelfAthletePlanRealComparison(subject.athleteId, subject.teamId, window, cutoff, includeSeries),
+  })
 }
