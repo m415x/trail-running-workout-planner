@@ -148,3 +148,41 @@ export function projectAthleteStatsDetails(input: AthleteStatsProjectionInput): 
     },
   }
 }
+
+/** Explicit disclosure boundary for neutral weekly analytics. No identifiers,
+ * session details, internal limitations or Coach decision state cross here. */
+export type AthletePlanRealAmount = { readonly state: 'known' | 'incomplete' | 'unknown' | 'empty'; readonly value: number | null }
+export interface AthletePlanRealMetric {
+  readonly plannedToCutoff: AthletePlanRealAmount
+  readonly realizedToCutoff: AthletePlanRealAmount
+  readonly plannedFullWeek: AthletePlanRealAmount
+  readonly linkedRealized: AthletePlanRealAmount
+  readonly freeRealized: AthletePlanRealAmount
+}
+export interface AthletePlanRealWeek {
+  readonly startDate: string
+  readonly endDate: string
+  readonly cutoffDate: string
+  readonly distanceKm: AthletePlanRealMetric
+  readonly elevationGainM: AthletePlanRealMetric
+}
+export interface AthletePlanRealStats {
+  readonly weeks: readonly AthletePlanRealWeek[]
+}
+
+export function projectAthletePlanRealStats(
+  weeks: readonly import('@/types/training/plan-real-comparison.types').WeeklyPlanRealSeriesWeek[],
+): AthletePlanRealStats {
+  const amount = (source: AthletePlanRealAmount): AthletePlanRealAmount => ({ state: source.state, value: source.value })
+  const metric = (source: AthletePlanRealMetric): AthletePlanRealMetric => ({
+    plannedToCutoff: amount(source.plannedToCutoff),
+    realizedToCutoff: amount(source.realizedToCutoff),
+    plannedFullWeek: amount(source.plannedFullWeek),
+    linkedRealized: amount(source.linkedRealized),
+    freeRealized: amount(source.freeRealized),
+  })
+  return { weeks: weeks.map(week => ({
+    startDate: week.startDate, endDate: week.endDate, cutoffDate: week.cutoffDate,
+    distanceKm: metric(week.distanceKm), elevationGainM: metric(week.elevationGainM),
+  })) }
+}
