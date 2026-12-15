@@ -193,10 +193,12 @@ export async function readEffectivePlanRealComparison(input: {
     ? [{ source: r.provenance.source, sourceActivityId: r.provenance.sourceActivityId.trim() }] : [])
   const related = cutoff === undefined ? [] : listRelatedRealizedTrainingRecords(athleteId, teamId, [...weeklyEligible], sourceKeys)
   const allRecords = [...new Map([...records, ...related].map(r => [r.id, r])).values()]
-  const validRecords = allRecords.filter(r => r.sessionId === null || weeklyEligible.has(r.sessionId))
-  const prepared = prepareWeeklyEvidence(validRecords)
+  // Resolve identity conflicts on subject-scoped evidence before link eligibility.
+  // An invalid link can invalidate a competing free representation, but cannot
+  // itself contribute a metric or become a visible comparison item.
+  const prepared = prepareWeeklyEvidence(allRecords)
   const summarize = (w: PlanRealComparisonWindow, end: string) => buildWeeklyPlanRealSummary({
-    window: w, cutoff: end, plannedSessions, records: validRecords, eligibleSessionIds: weeklyEligible, planningLimitations, prepared,
+    window: w, cutoff: end, plannedSessions, records: allRecords, eligibleSessionIds: weeklyEligible, planningLimitations, prepared,
   })
   const weeklySummary = cutoff === undefined ? undefined : summarize(window, cutoff)
   const weeklySeries = seriesRequested && cutoff !== undefined ? [3, 2, 1, 0].map(offset => {
