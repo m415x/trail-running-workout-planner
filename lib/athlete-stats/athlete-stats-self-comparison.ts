@@ -8,9 +8,11 @@ export async function getSelfAthletePlanRealComparison(
   athleteId: string,
   teamId: string,
   window: PlanRealComparisonWindow,
+  weeklyCutoffDate?: string,
+  includeFourWeekSeries?: boolean,
 ) {
   return readEffectivePlanRealComparison({
-    athleteId, teamId, window,
+    athleteId, teamId, window, weeklyCutoffDate, includeFourWeekSeries,
     resolvePlanning: async date => (await getSelfPlanningResolutionOnDate(athleteId, teamId, date))?.resolution ?? null,
   })
 }
