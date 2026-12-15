@@ -271,7 +271,9 @@ async function readSeries(reader: SeriesReader) {
       ['2026-11-16','2026-11-22','2026-11-22'],
       ['2026-11-23','2026-11-29','2026-11-26'],
     ])
-    const { startDate: _start, endDate: _end, ...last } = series[3]
+    const { startDate, endDate, ...last } = series[3]
+    assert.equal(startDate, window.startDate)
+    assert.equal(endDate, window.endDate)
     assert.deepEqual(last,single.data.weeklySummary,'latest week must equal I1 under identical evidence and cutoff')
     assert.deepEqual(result.data.items,single.data.items,'longitudinal mode must not replace individual H12')
     assert.deepEqual(result.data.planningLimitations,single.data.planningLimitations)
