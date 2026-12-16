@@ -12,7 +12,7 @@ const schema = [
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
     athlete_id TEXT NOT NULL,session_id TEXT,workout_id TEXT,date TEXT NOT NULL,
     status TEXT NOT NULL,distance_km REAL NOT NULL DEFAULT 0,duration_min REAL NOT NULL DEFAULT 0,
-    elevation_gain INTEGER NOT NULL DEFAULT 0,avg_hr INTEGER,feeling TEXT,rpe INTEGER,
+    elevation_gain INTEGER NOT NULL DEFAULT 0,avg_hr INTEGER, peak_hr INTEGER,feeling TEXT,rpe INTEGER,
     athlete_notes TEXT,performed_at TEXT,logged_at TEXT NOT NULL
   )`,
   `CREATE TABLE workout_log_evidence (
