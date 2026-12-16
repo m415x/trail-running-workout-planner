@@ -46,7 +46,7 @@ test('KAN-892 historical quality, limitations and Readiness coverage remain unch
   assert.ok(!old.limitations.includes('partial_metric_coverage'))
   assert.equal((peakOf(old.metrics) as {state?: string} | undefined)?.state, 'unknown')
   const withPeak = { ...raw, peakHrBpm: 180, knownMetricFields: [...originalFields, 'peakHrBpm' as const] }
-  const current = normalizeRealizedTrainingRecord(withPeak as typeof raw)
+  const current = normalizeRealizedTrainingRecord(withPeak)
   assert.deepEqual(peakOf(current.metrics), known(180))
   assert.equal(current.quality, old.quality)
   assert.deepEqual(current.limitations, old.limitations)
