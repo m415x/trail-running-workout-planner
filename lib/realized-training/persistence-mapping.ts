@@ -27,6 +27,7 @@ export interface WorkoutLogInsertValues {
   readonly durationMin: number
   readonly elevationGain: number
   readonly avgHr: number | null
+  readonly peakHr?: number | null
   readonly feeling: string | null
   readonly rpe: number
   readonly athleteNotes: string | null
@@ -63,6 +64,7 @@ function knownMetricFields(
   if (metrics.durationMin.state === 'known') fields.push('durationMin')
   if (metrics.elevationGainM.state === 'known') fields.push('elevationGainM')
   if (metrics.avgHrBpm.state === 'known') fields.push('avgHrBpm')
+  if (metrics.peakHrBpm?.state === 'known') fields.push('peakHrBpm')
   if (metrics.rpe.state === 'known') fields.push('rpe')
 
   return fields
@@ -94,6 +96,7 @@ export function mapManualCaptureToPersistenceRows(
       durationMin: numericFallback(input.metrics.durationMin),
       elevationGain: numericFallback(input.metrics.elevationGainM),
       avgHr: nullableNumeric(input.metrics.avgHrBpm),
+      peakHr: nullableNumeric(input.metrics.peakHrBpm ?? { state: 'unknown' }),
       feeling: input.feeling,
       rpe: numericFallback(input.metrics.rpe),
       athleteNotes: input.athleteNotes,
@@ -121,6 +124,7 @@ export interface PersistedWorkoutLogProjection {
   readonly durationMin: number | null
   readonly elevationGain: number | null
   readonly avgHr: number | null
+  readonly peakHr?: number | null
   readonly feeling?: string | null
   readonly rpe: number | null
   readonly athleteNotes?: string | null
@@ -177,6 +181,7 @@ export function mapPersistenceToManualRealizedTrainingClientInput(input: {
       durationMin: captureMetric('durationMin', input.log.durationMin, knownFields),
       elevationGainM: captureMetric('elevationGainM', input.log.elevationGain, knownFields),
       avgHrBpm: captureMetric('avgHrBpm', input.log.avgHr, knownFields),
+      peakHrBpm: captureMetric('peakHrBpm', input.log.peakHr ?? null, knownFields),
       rpe: captureMetric('rpe', input.log.rpe, knownFields),
     },
     feeling: input.log.feeling ?? null,
@@ -206,6 +211,7 @@ export function mapPersistenceToRawRealizedTrainingRecord(input: {
     durationMin: input.log.durationMin,
     elevationGainM: input.log.elevationGain,
     avgHrBpm: input.log.avgHr,
+    peakHrBpm: input.log.peakHr ?? null,
     rpe: input.log.rpe,
     loggedAt: input.log.loggedAt,
     source: input.evidence?.source ?? 'manual',

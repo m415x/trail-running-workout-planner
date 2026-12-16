@@ -50,6 +50,7 @@ export function useLogWorkoutDialog({
     timeMin: '',
     timeSec: '',
     avgHr: '',
+    peakHr: '',
     assessment: {
       feeling: null,
       rpe: null,
@@ -66,6 +67,7 @@ export function useLogWorkoutDialog({
       gain: inputFromMetric(input.metrics.elevationGainM),
       ...duration,
       avgHr: inputFromMetric(input.metrics.avgHrBpm),
+      peakHr: inputFromMetric(input.metrics.peakHrBpm),
       assessment: {
         feeling: input.feeling,
         rpe: input.metrics.rpe.state === 'known' ? input.metrics.rpe.value : null,
@@ -81,6 +83,7 @@ export function useLogWorkoutDialog({
   const [timeSec, setTimeSec] = useState(emptyValues.timeSec)
   const [gain, setGain] = useState(emptyValues.gain)
   const [avgHr, setAvgHr] = useState(emptyValues.avgHr)
+  const [peakHr, setPeakHr] = useState(emptyValues.peakHr)
   const [assessment, setAssessment] = useState<SelfAssessmentValues>(emptyValues.assessment)
   const [athleteNotes, setAthleteNotes] = useState(emptyValues.athleteNotes)
   const [isSaving, setIsSaving] = useState(false)
@@ -100,6 +103,7 @@ export function useLogWorkoutDialog({
     setAssessment(values.assessment)
     setAthleteNotes(values.athleteNotes)
     setAvgHr(values.avgHr)
+    setPeakHr(values.peakHr)
   }, [valuesFromInput])
 
   useEffect(() => {
@@ -115,6 +119,7 @@ export function useLogWorkoutDialog({
     setTimeMin('')
     setTimeSec('')
     setAvgHr('')
+    setPeakHr('')
     setAssessment({ feeling: null, rpe: null })
     setAthleteNotes('')
   }, [])
@@ -161,7 +166,7 @@ export function useLogWorkoutDialog({
     setSaveError(null)
     try {
       const saveResult = await withValidatedRealizedTrainingMetrics(
-        { distance: distance, gain: gain, avgHr: avgHr },
+        { distance: distance, gain: gain, avgHr: avgHr, peakHr },
         async metrics => {
           const payload: ManualRealizedTrainingClientInput = {
             sessionId: workout?.id?.toString() ?? initialInput?.sessionId ?? null,
@@ -219,6 +224,7 @@ export function useLogWorkoutDialog({
     timeSec,
     gain,
     avgHr,
+    peakHr,
     assessment,
     athleteNotes,
     isSaving,
@@ -229,6 +235,7 @@ export function useLogWorkoutDialog({
     setTimeSec: handleTimeSecChange,
     setGain,
     setAvgHr,
+    setPeakHr,
     setAssessment,
     setAthleteNotes,
     handleSave,

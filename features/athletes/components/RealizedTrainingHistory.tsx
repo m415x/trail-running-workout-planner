@@ -75,6 +75,7 @@ function correctionChangedFields(correction: RealizedTrainingCorrectionRecord) {
     | 'durationMin'
     | 'elevationGainM'
     | 'avgHrBpm'
+    | 'peakHrBpm'
     | 'rpe'
     | 'feeling'
     | 'athleteNotes'
@@ -90,6 +91,7 @@ function correctionChangedFields(correction: RealizedTrainingCorrectionRecord) {
   if (JSON.stringify(before.metrics.durationMin) !== JSON.stringify(after.metrics.durationMin)) changed.push('durationMin')
   if (JSON.stringify(before.metrics.elevationGainM) !== JSON.stringify(after.metrics.elevationGainM)) changed.push('elevationGainM')
   if (JSON.stringify(before.metrics.avgHrBpm) !== JSON.stringify(after.metrics.avgHrBpm)) changed.push('avgHrBpm')
+  if (JSON.stringify(before.metrics.peakHrBpm ?? { state: 'unknown' }) !== JSON.stringify(after.metrics.peakHrBpm ?? { state: 'unknown' })) changed.push('peakHrBpm')
   if (JSON.stringify(before.metrics.rpe) !== JSON.stringify(after.metrics.rpe)) changed.push('rpe')
   if (before.feeling !== after.feeling) changed.push('feeling')
   if (before.athleteNotes !== after.athleteNotes) changed.push('athleteNotes')
@@ -159,6 +161,7 @@ export function RealizedTrainingHistory({
               <Metric icon={<Clock3 className='size-4' />} label={t('duration')} value={durationValue(record.metrics.durationMin, t)} />
               <Metric icon={<Mountain className='size-4' />} label={t('elevation')} value={metricValue(record.metrics.elevationGainM, ' m', regionalContext.presentationLocale, t)} />
               <Metric icon={<HeartPulse className='size-4' />} label={t('heartRate')} value={metricValue(record.metrics.avgHrBpm, language === 'en' ? ' bpm' : ' ppm', regionalContext.presentationLocale, t)} />
+              <Metric icon={<HeartPulse className='size-4' />} label={t('peakHeartRate')} value={metricValue(record.metrics.peakHrBpm ?? { state: 'unknown', reason: 'not_recorded' }, language === 'en' ? ' bpm' : ' ppm', regionalContext.presentationLocale, t)} />
               <Metric icon={<Gauge className='size-4' />} label={t('rpe')} value={metricValue(record.metrics.rpe, '', regionalContext.presentationLocale, t)} />
             </dl>
 

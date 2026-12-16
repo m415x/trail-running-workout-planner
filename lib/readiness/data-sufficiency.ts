@@ -4,12 +4,12 @@ import type {
   ReadinessDataInsufficiencyReason,
   ReadinessDataSufficiency,
   ReadinessDataSufficiencyPolicy,
-  RealizedMetricName,
+  ReadinessCoverageMetricName,
   RealizedTrainingRecord,
 } from '@/types/training/readiness.types'
 
 const DAY_MS = 86_400_000
-const METRIC_NAMES: readonly RealizedMetricName[] = [
+const METRIC_NAMES: readonly ReadinessCoverageMetricName[] = [
   'distanceKm',
   'durationMin',
   'elevationGainM',
@@ -145,7 +145,7 @@ export function evaluateReadinessDataSufficiency(input: {
  */
 export function isMetricCoverageSufficient(
   coverage: ReadinessDataCoverage,
-  metric: RealizedMetricName,
+  metric: ReadinessCoverageMetricName,
 ): boolean {
   return coverage.metrics[metric].sufficient
 }

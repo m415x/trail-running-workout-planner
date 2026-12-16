@@ -72,7 +72,9 @@
       "durationMinutes": "Minutos",
       "durationSeconds": "Segundos",
       "blockedForPriorDebt": "No podés registrar ni corregir este entrenamiento porque tenés una cuota vencida de un mes anterior. Tus datos se conservaron. Regularizá tu situación desde Membresía.",
-      "economicEvidenceUnavailable": "No pudimos validar temporalmente tu estado económico. La operación no se realizó y tus datos se conservaron. Intentá nuevamente más tarde."
+      "economicEvidenceUnavailable": "No pudimos validar temporalmente tu estado económico. La operación no se realizó y tus datos se conservaron. Intentá nuevamente más tarde.",
+      "peakHeartRate": "FC máxima observada (ppm)",
+      "peakHeartRateHint": "Opcional. De 1 a 250 ppm; no inferior a la FC media de esta actividad."
     },
     "home": {
       "greeting": "Hola, {name}",

@@ -6,7 +6,7 @@ import type {
   PreparationSummaryUnit,
   PreparationSummaryValue,
   ReadinessDataSufficiencyPolicy,
-  RealizedMetricName,
+  ReadinessCoverageMetricName,
   RealizedTrainingRecord,
   RecentPreparationSummary,
 } from '@/types/training/readiness.types'
@@ -39,7 +39,7 @@ function known(
 
 function valuesFor(
   records: readonly RealizedTrainingRecord[],
-  metric: RealizedMetricName,
+  metric: ReadinessCoverageMetricName,
 ): number[] {
   return records.flatMap((record) => {
     const value = record.metrics[metric]
@@ -49,7 +49,7 @@ function valuesFor(
 
 function sumMetric(input: {
   records: readonly RealizedTrainingRecord[]
-  metric: RealizedMetricName
+  metric: ReadinessCoverageMetricName
   unit: PreparationSummaryUnit
   sufficient: boolean
   dataSufficient: boolean
@@ -67,7 +67,7 @@ function sumMetric(input: {
 
 function averageMetric(input: {
   records: readonly RealizedTrainingRecord[]
-  metric: RealizedMetricName
+  metric: ReadinessCoverageMetricName
   unit: PreparationSummaryUnit
   sufficient: boolean
   dataSufficient: boolean
@@ -90,7 +90,7 @@ function averageMetric(input: {
 
 function maxMetric(input: {
   records: readonly RealizedTrainingRecord[]
-  metric: RealizedMetricName
+  metric: ReadinessCoverageMetricName
   unit: PreparationSummaryUnit
   sufficient: boolean
   dataSufficient: boolean

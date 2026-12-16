@@ -72,7 +72,9 @@
       "durationMinutes": "Minutes",
       "durationSeconds": "Seconds",
       "blockedForPriorDebt": "You cannot log or correct this workout because a charge from a previous month is overdue. Your entries are preserved. Please settle it in Membership.",
-      "economicEvidenceUnavailable": "We could not temporarily verify your economic status. Nothing was saved, and your entries are preserved. Please try again later."
+      "economicEvidenceUnavailable": "We could not temporarily verify your economic status. Nothing was saved, and your entries are preserved. Please try again later.",
+      "peakHeartRate": "Observed peak HR (bpm)",
+      "peakHeartRateHint": "Optional. 1–250 bpm; not below the average HR of this activity."
     },
     "home": {
       "greeting": "Hi, {name}",

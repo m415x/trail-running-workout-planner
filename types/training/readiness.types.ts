@@ -2,12 +2,14 @@ import type { DayStatus } from '@/types/training/workout.types'
 
 export type RealizedTrainingSource = 'manual' | 'imported'
 
-export type RealizedMetricName =
+export type ReadinessCoverageMetricName =
   | 'distanceKm'
   | 'durationMin'
   | 'elevationGainM'
   | 'avgHrBpm'
   | 'rpe'
+
+export type RealizedMetricName = ReadinessCoverageMetricName | 'peakHrBpm'
 
 export type RealizedMetricUnknownReason =
   | 'not_recorded'
@@ -45,6 +47,7 @@ export interface RawRealizedTrainingRecord {
   readonly durationMin: number | null
   readonly elevationGainM: number | null
   readonly avgHrBpm: number | null
+  readonly peakHrBpm?: number | null
   readonly rpe: number | null
   readonly loggedAt: string
   readonly source: RealizedTrainingSource
@@ -64,6 +67,7 @@ export interface RealizedTrainingMetrics {
   readonly durationMin: RealizedMetric
   readonly elevationGainM: RealizedMetric
   readonly avgHrBpm: RealizedMetric
+  readonly peakHrBpm?: RealizedMetric
   readonly rpe: RealizedMetric
 }
 
@@ -110,7 +114,7 @@ export type ReadinessDataInsufficiencyReason =
   | 'metric_coverage_below_threshold'
 
 export interface RealizedMetricCoverage {
-  readonly metric: RealizedMetricName
+  readonly metric: ReadinessCoverageMetricName
   readonly knownRecords: number
   readonly performedRecords: number
   readonly ratio: number
@@ -124,7 +128,7 @@ export interface ReadinessDataCoverage {
   readonly totalBuckets: number
   readonly explicitMissedRecords: number
   readonly ambiguousRecords: number
-  readonly metrics: Readonly<Record<RealizedMetricName, RealizedMetricCoverage>>
+  readonly metrics: Readonly<Record<ReadinessCoverageMetricName, RealizedMetricCoverage>>
 }
 
 export type ReadinessDataSufficiency =

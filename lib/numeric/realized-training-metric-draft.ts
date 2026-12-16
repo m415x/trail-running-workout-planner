@@ -1,7 +1,7 @@
 import type { RealizedTrainingCaptureMetric } from '@/types/training/realized-training-capture.types'
 import { parseRegionalNumericInput } from './regional-numeric-input'
 
-export type RealizedTrainingMetricDraftKind = 'distanceKm' | 'elevationGainM' | 'avgHrBpm'
+export type RealizedTrainingMetricDraftKind = 'distanceKm' | 'elevationGainM' | 'avgHrBpm' | 'peakHrBpm'
 
 export type RealizedTrainingMetricDraftResult =
   | { readonly status: 'valid'; readonly metric: RealizedTrainingCaptureMetric }

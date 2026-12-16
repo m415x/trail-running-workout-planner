@@ -44,6 +44,7 @@ function snapshotFromRows(
       durationMin: metric('durationMin', log.durationMin, evidence.knownMetricFields),
       elevationGainM: metric('elevationGainM', log.elevationGain, evidence.knownMetricFields),
       avgHrBpm: metric('avgHrBpm', log.avgHr, evidence.knownMetricFields),
+      peakHrBpm: metric('peakHrBpm', log.peakHr, evidence.knownMetricFields),
       rpe: metric('rpe', log.rpe, evidence.knownMetricFields),
     },
     feeling: log.feeling,
@@ -96,6 +97,12 @@ export function correctManualRealizedTrainingRecord(
   const replacement: ManualRealizedTrainingCaptureInput = {
     ...input.replacement,
     athleteId: input.athleteId,
+    metrics: {
+      ...input.replacement.metrics,
+      peakHrBpm: input.replacement.metrics.peakHrBpm === undefined
+        ? metric('peakHrBpm', existing.log.peakHr, existing.evidence.knownMetricFields)
+        : input.replacement.metrics.peakHrBpm,
+    },
   }
   const validation = validateManualRealizedTrainingCapture(replacement)
   if (!validation.ok) throw new InvalidRealizedTrainingCaptureError(validation.issues)
@@ -131,6 +138,7 @@ export function correctManualRealizedTrainingRecord(
         durationMin: mapped.workoutLog.durationMin,
         elevationGain: mapped.workoutLog.elevationGain,
         avgHr: mapped.workoutLog.avgHr,
+        peakHr: mapped.workoutLog.peakHr ?? null,
         feeling: mapped.workoutLog.feeling,
         rpe: mapped.workoutLog.rpe,
         athleteNotes: mapped.workoutLog.athleteNotes,

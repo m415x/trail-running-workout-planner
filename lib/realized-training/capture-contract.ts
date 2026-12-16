@@ -74,6 +74,18 @@ export function validateManualRealizedTrainingCapture(
   validateMetric('avgHrBpm', input.metrics.avgHrBpm, issues)
   validateMetric('rpe', input.metrics.rpe, issues, { max: 10 })
 
+  const peak = input.metrics.peakHrBpm
+  const avg = input.metrics.avgHrBpm
+  // Product data-quality range, not a universal physiological limit.
+  if (peak !== undefined) {
+    if (peak?.state === 'known') {
+      if (!Number.isInteger(peak.value)) issues.push({ field: 'peakHrBpm', code: 'invalid_number' })
+      else if (peak.value < 1 || peak.value > 250 || (avg.state === 'known' && peak.value < avg.value)) {
+        issues.push({ field: 'peakHrBpm', code: 'out_of_range' })
+      }
+    } else if (peak?.state !== 'unknown') issues.push({ field: 'peakHrBpm', code: 'invalid_number' })
+  }
+
   if (issues.length > 0) return { ok: false, issues }
   return { ok: true, value: input }
 }

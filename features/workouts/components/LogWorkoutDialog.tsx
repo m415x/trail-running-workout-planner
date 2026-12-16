@@ -39,6 +39,7 @@ export function LogWorkoutDialog({
     timeSec,
     gain,
     avgHr,
+    peakHr,
     assessment,
     athleteNotes,
     isSaving,
@@ -48,6 +49,7 @@ export function LogWorkoutDialog({
     setTimeSec,
     setGain,
     setAvgHr,
+    setPeakHr,
     setAssessment,
     setAthleteNotes,
     handleSave,
@@ -141,6 +143,13 @@ export function LogWorkoutDialog({
                   value={avgHr}
                   onChange={(e) => setAvgHr(e.target.value)}
                 />
+              </div>
+              <div className='space-y-1'>
+                <label htmlFor='peakHeartRate' className='text-[length:var(--athlete-text-caption)] font-sans font-semibold text-muted-foreground uppercase flex items-center gap-1'>
+                  <HeartPulse size={11} /> {t('dialog.peakHeartRate')}
+                </label>
+                <PrimaryInput className='text-[length:var(--athlete-text-body-compact)]' id='peakHeartRate' type='text' inputMode='numeric' placeholder='—' value={peakHr} onChange={(e) => setPeakHr(e.target.value)} />
+                <p className='text-muted-foreground text-xs'>{t('dialog.peakHeartRateHint')}</p>
               </div>
             </div>
 
