@@ -2,7 +2,7 @@
 
 ## Latest integrated baseline — KAN-647
 
-- [Current handoff](handoffs/current.md), [KAN-647 story handoff](handoffs/kan-647.md), [PR #87](https://github.com/m415x/trail-running-workout-planner/pull/87), merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec` into dev. Exact functional candidate `cc34f62a2b41e63ab6d4a0b472223ebff5485066` premerge six-gate PASS (395087ms); operator postmerge six-gate PASS (395923ms), remote merge SHA verified, local SHA/status lines not independently supplied. I1–I3 Finalizada; final checker/Jira closure pending. KAN-889 independently deferred; no beta authorization.
+- [Current handoff](handoffs/current.md), [KAN-647 story handoff](handoffs/kan-647.md), [PR #87](https://github.com/m415x/trail-running-workout-planner/pull/87), merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec` into dev. Exact functional candidate `cc34f62a2b41e63ab6d4a0b472223ebff5485066` premerge six-gate PASS (395087ms); operator postmerge six-gate PASS (395923ms), remote merge SHA verified, local SHA/status lines not independently supplied. I1–I3, KAN-891 and KAN-647 Finalizada; final checker PASS reported at expected dev `115f8f330557d72aca031fcfb4c6636010dec3bd`, Jira 15188/15189. KAN-889 independently deferred; no beta authorization.
 
 ## Previous integrated baseline — KAN-593
 
@@ -38,7 +38,7 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
-- [KAN-647 — Coach/Athlete weekly and longitudinal plan-real follow-up](handoffs/kan-647.md) — **current integrated baseline**, PR #87 merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec`; premerge and operator-reported postmerge six-gate PASS, final documentation checker and Jira closure pending. Shared neutral projection, H5B allowlist, AC1–12 scoped PASS; no new two-identity E2E, schema or infrastructure. KAN-889 deferred.
+- [KAN-647 — Coach/Athlete weekly and longitudinal plan-real follow-up](handoffs/kan-647.md) — **current integrated baseline**, PR #87 merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec`; premerge and operator-reported postmerge six-gate PASS, final documentation checker PASS reported and Jira closure confirmed (15188/15189); status-only publication checker applicable. Shared neutral projection, H5B allowlist, AC1–12 scoped PASS; no new two-identity E2E, schema or infrastructure. KAN-889 deferred.
 
 - [KAN-593 — prescripción vertical integrada](handoffs/kan-593.md) — **previous integrated baseline**, [PR #86](https://github.com/m415x/trail-running-workout-planner/pull/86), merge `8a6a55d842927ed8ccf40fea3146b7faeb3a9812`; premerge and exact-SHA postmerge six-gate PASS, [T8 matrix](acceptance/kan-593-t8-matrix.md), [vertical v1](architecture/planning/vertical-prescription.md). Jira KAN-593/KAN-884 Finalizada; worktree retirement PASS. Final closure publication checker only. No beta-ready.
 
