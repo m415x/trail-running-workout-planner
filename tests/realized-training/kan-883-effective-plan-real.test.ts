@@ -184,3 +184,161 @@ test('KAN-883 Coach and SELF use the same read-only reader behind separate autho
   assert.match(self,/readEffectivePlanRealComparison/)
   assert.doesNotMatch(self,/getAthletePlanRealComparisonAction/)
 })
+
+
+// KAN-887 I1: the existing reader must expose a neutral weekly projection
+// without changing the individual H12 comparison or the monthly contract.
+type WeeklyAmount = { state: 'known' | 'incomplete' | 'unknown' | 'empty'; value: number | null }
+type WeeklyMetric = { plannedToCutoff: WeeklyAmount; realizedToCutoff: WeeklyAmount; plannedFullWeek: WeeklyAmount; linkedRealized: WeeklyAmount; freeRealized: WeeklyAmount }
+type WeeklySummary = { cutoffDate: string; distanceKm: WeeklyMetric; elevationGainM: WeeklyMetric }
+type WeeklyReader = (input: Parameters<Reader>[0] & { weeklyCutoffDate: string }) => Promise<{success: boolean; data: (AthletePlanRealComparison & { weeklySummary?: WeeklySummary }) | null}>
+
+test('KAN-887 weekly projection keeps effective plan dates, realized dates and full target independent', async () => {
+  fixture()
+  // Realization this week of a valid Variant session planned next week.
+  sqlite.exec("INSERT INTO sessions(id,team_id,date,title,type) VALUES ('next','team-a','2026-11-30','Next week','Trail'),('future','team-a','2026-11-28','Weekend','Trail')")
+  sqlite.exec("INSERT INTO group_session_prescriptions(id,session_id,group_id,microcycle_id,distance_km,duration_min,elevation_gain) VALUES ('pn','next','group-a','mi-v',8,60,400),('pweekend','future','group-a','mi-v',6,60,300)")
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('log-next','a','next','2026-11-25','completed',8,60,400,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,known_metric_fields) VALUES ('e-next','log-next','manual','[\"distanceKm\",\"elevationGainM\"]')")
+  // The existing planned Wednesday session was actually performed on Friday.
+  sqlite.exec("UPDATE workout_logs SET date='2026-11-27' WHERE id='log-a'")
+  const reader = await load() as WeeklyReader
+  const before = snapshot()
+  sqlite.pragma('query_only = ON')
+  try {
+    const result = await reader({ athleteId:'a', teamId:'team-a', window, resolvePlanning, weeklyCutoffDate:'2026-11-26' })
+    assert.equal(result.success,true)
+    assert.ok(result.data)
+    const summary = result.data.weeklySummary
+    assert.ok(summary, 'KAN-887 requires a weekly summary at the shared reader boundary')
+    assert.equal(summary.cutoffDate,'2026-11-26')
+    assert.equal(summary.distanceKm.plannedToCutoff.value,20)
+    assert.equal(summary.distanceKm.plannedFullWeek.value,26)
+    assert.equal(summary.distanceKm.linkedRealized.value,20)
+    assert.equal(summary.distanceKm.freeRealized.value,5)
+    assert.equal(summary.distanceKm.realizedToCutoff.value,25)
+    assert.equal(summary.elevationGainM.plannedToCutoff.value,2700)
+    assert.equal(summary.elevationGainM.plannedFullWeek.value,3000)
+    assert.equal(summary.elevationGainM.realizedToCutoff.value,1300)
+    assert.equal(item(result.data,'s').realized?.recordId,'log-a','individual H12 remains intact')
+    assert.doesNotMatch(JSON.stringify(result),/log-invalid|log-other|foreign-session/)
+    const denied = await reader({athleteId:'foreign',teamId:'team-a',window,resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+    assert.deepEqual(denied,{success:false,data:null})
+  } finally {
+    sqlite.pragma('query_only = OFF')
+    assert.deepEqual(snapshot(),before)
+  }
+})
+
+test('KAN-887 weekly metric completeness distinguishes known zero and missing evidence', async () => {
+  fixture()
+  setRevision('av',null)
+  setRevision('am',0,{kind:'rescheduled',date:'2026-11-24'})
+  sqlite.exec("DELETE FROM workout_logs WHERE id IN ('log-a','log-m')")
+  const reader=await load() as WeeklyReader
+  const result=await reader({athleteId:'a',teamId:'team-a',window,resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+  assert.ok(result.data?.weeklySummary,'KAN-887 weekly evidence projection required')
+  const summary=result.data.weeklySummary
+  assert.deepEqual(summary.elevationGainM.plannedToCutoff,{state:'incomplete',value:0})
+  assert.equal(summary.distanceKm.realizedToCutoff.state,'incomplete')
+  assert.equal(summary.distanceKm.realizedToCutoff.value,5)
+  assert.equal(summary.elevationGainM.realizedToCutoff.value,0)
+  assert.equal(summary.elevationGainM.realizedToCutoff.state,'incomplete')
+  const monthly=await reader({athleteId:'a',teamId:'team-a',window:{kind:'month',startDate:'2026-11-01',endDate:'2026-11-30'},resolvePlanning,weeklyCutoffDate:'2026-11-26'})
+  assert.equal(monthly.data?.weeklySummary,undefined)
+})
+
+
+// KAN-888: exercise the longitudinal projection through the existing scoped
+// reader with real persisted SQLite rows, not through a second reader.
+type SeriesWeek = WeeklySummary & { startDate: string; endDate: string }
+type SeriesReader = (input: Parameters<WeeklyReader>[0] & { includeFourWeekSeries?: boolean }) => Promise<{ success: boolean; data: (AthletePlanRealComparison & { weeklySummary?: WeeklySummary; weeklySeries?: readonly SeriesWeek[] }) | null }>
+
+async function readSeries(reader: SeriesReader) {
+  const before = snapshot()
+  sqlite.pragma('query_only = ON')
+  try {
+    const input = { athleteId:'a', teamId:'team-a', window, resolvePlanning, weeklyCutoffDate:'2026-11-26' }
+    const result = await reader({ ...input, includeFourWeekSeries: true })
+    assert.equal(result.success,true)
+    assert.ok(result.data?.weeklySeries, 'KAN-888 requires a four-week series at the shared reader boundary')
+    const single = await reader(input)
+    assert.ok(single.data?.weeklySummary)
+    const series = result.data.weeklySeries
+    assert.deepEqual(series.map(w=>[w.startDate,w.endDate,w.cutoffDate]), [
+      ['2026-11-02','2026-11-08','2026-11-08'],
+      ['2026-11-09','2026-11-15','2026-11-15'],
+      ['2026-11-16','2026-11-22','2026-11-22'],
+      ['2026-11-23','2026-11-29','2026-11-26'],
+    ])
+    const { startDate, endDate, ...last } = series[3]
+    assert.equal(startDate, window.startDate)
+    assert.equal(endDate, window.endDate)
+    assert.deepEqual(last,single.data.weeklySummary,'latest week must equal I1 under identical evidence and cutoff')
+    assert.deepEqual(result.data.items,single.data.items,'longitudinal mode must not replace individual H12')
+    assert.deepEqual(result.data.planningLimitations,single.data.planningLimitations)
+    const denied=await reader({...input,athleteId:'foreign',includeFourWeekSeries:true})
+    assert.deepEqual(denied,{success:false,data:null})
+    assert.doesNotMatch(JSON.stringify(series),/log-invalid|log-other|foreign-session|private-log/)
+    return series
+  } finally {
+    sqlite.pragma('query_only = OFF')
+    assert.deepEqual(snapshot(),before)
+  }
+}
+
+test('KAN-888 four civil weeks preserve independent effective plan and realized dates, current cutoff and I1 equivalence', async () => {
+  fixture()
+  // Move actual execution, not the effective prescription, into an earlier week.
+  sqlite.exec("UPDATE workout_logs SET date='2026-11-21' WHERE id='log-a'")
+  // Historical Base prescription, and a later prescription that contributes only to full target.
+  sqlite.exec("INSERT INTO sessions(id,team_id,date,title,type) VALUES ('early','team-a','2026-11-12','Earlier','Trail'),('future','team-a','2026-11-28','Weekend','Trail')")
+  sqlite.exec("INSERT INTO group_session_prescriptions(id,session_id,group_id,microcycle_id,distance_km,duration_min,elevation_gain) VALUES ('pe','early','group-a','mi-b',7,60,200),('pfuture','future','group-a','mi-v',6,60,300)")
+  const series=await readSeries(await load() as SeriesReader)
+  assert.equal(series[0].distanceKm.plannedFullWeek.value,null)
+  assert.equal(series[1].distanceKm.plannedFullWeek.value,7)
+  assert.equal(series[1].elevationGainM.plannedFullWeek.value,200)
+  assert.equal(series[2].distanceKm.plannedFullWeek.value,null,'rescheduled prescription is no longer in its original week')
+  assert.equal(series[2].distanceKm.linkedRealized.value,10)
+  assert.equal(series[2].elevationGainM.linkedRealized.value,2000)
+  assert.equal(series[3].distanceKm.plannedToCutoff.value,20)
+  assert.equal(series[3].distanceKm.plannedFullWeek.value,26)
+  assert.equal(series[3].distanceKm.realizedToCutoff.value,17)
+  assert.equal(series[3].elevationGainM.realizedToCutoff.value,900)
+  assert.equal(series[3].distanceKm.freeRealized.value,5)
+  assert.deepEqual(series[3].elevationGainM.freeRealized,{state:'known',value:0})
+  assert.equal(series[3].distanceKm.realizedToCutoff.state,'incomplete')
+})
+
+test('KAN-888 conflicting linked rows across weeks and imported identities cannot create duplicate volume', async () => {
+  fixture()
+  // Distinct manual rows for the same authoritative Session are ambiguous,
+  // even when one falls outside the visible four-week range.
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('conflict-outside','a','s','2026-10-30','completed',80,60,8000,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,known_metric_fields) VALUES ('e-conflict','conflict-outside','manual','[\"distanceKm\",\"elevationGainM\"]')")
+  // One imported identity is observed on two incompatible execution dates.
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('import-1','a',NULL,'2026-11-12','completed',40,60,4000,'now'),('import-2','a',NULL,'2026-11-19','completed',40,60,4000,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,source_activity_id,known_metric_fields) VALUES ('e-import-1','import-1','imported','same-import','[\"distanceKm\",\"elevationGainM\"]'),('e-import-2','import-2','imported','same-import','[\"distanceKm\",\"elevationGainM\"]')")
+  const series=await readSeries(await load() as SeriesReader)
+  assert.deepEqual(series[1].distanceKm.freeRealized,{state:'unknown',value:null})
+  assert.deepEqual(series[2].distanceKm.freeRealized,{state:'unknown',value:null})
+  assert.equal(series[3].distanceKm.linkedRealized.value,12,'conflicting linked rows must not be selected or reclassified')
+  assert.equal(series[3].distanceKm.linkedRealized.state,'incomplete')
+  assert.equal(series[3].distanceKm.freeRealized.value,5)
+  assert.equal(series[3].distanceKm.realizedToCutoff.value,17)
+})
+
+
+test('KAN-891 imported identity with an invalid linked representation cannot be counted as free volume', async () => {
+  fixture()
+  // Same imported activity: a free row in the visible week and an incompatible
+  // foreign-session link outside the window. The latter is conflict evidence,
+  // never a contribution or a disclosure of the foreign session.
+  sqlite.exec("INSERT INTO workout_logs(id,athlete_id,session_id,date,status,distance_km,duration_min,elevation_gain,logged_at) VALUES ('free-import','a',NULL,'2026-11-25','completed',40,60,4000,'now'),('invalid-import','a','foreign-session','2026-10-30','completed',40,60,4000,'now')")
+  sqlite.exec("INSERT INTO workout_log_evidence(id,workout_log_id,source,source_activity_id,known_metric_fields) VALUES ('e-free-import','free-import','imported','mixed-link','[\"distanceKm\",\"elevationGainM\"]'),('e-invalid-import','invalid-import','imported','mixed-link','[\"distanceKm\",\"elevationGainM\"]')")
+  const series = await readSeries(await load() as SeriesReader)
+  assert.deepEqual(series[3].distanceKm.freeRealized, { state: 'incomplete', value: 5 }, 'invalid linked identity must not become free volume')
+  assert.deepEqual(series[3].elevationGainM.freeRealized, { state: 'incomplete', value: 0 })
+  assert.equal(series[3].distanceKm.realizedToCutoff.value, 27)
+  assert.doesNotMatch(JSON.stringify(series), /invalid-import|foreign-session|mixed-link/)
+})

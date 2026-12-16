@@ -94,6 +94,27 @@
         "same": "Same",
         "insufficient": "Insufficient evidence"
       }
+    },
+    "planReal": {
+      "title": "Your plan and recorded training",
+      "week": "Week",
+      "fourWeeks": "Last 4 weeks",
+      "cutoff": "Inclusive cutoff",
+      "partial": "Partial week",
+      "distance": "Distance (km)",
+      "gain": "Elevation gain (m)",
+      "planned": "Plan through cutoff",
+      "realized": "Recorded through cutoff",
+      "full": "Full weekly target",
+      "linked": "Linked activity",
+      "free": "Free activity",
+      "empty": "No evidence",
+      "unknown": "Unknown",
+      "incomplete": "Incomplete subtotal",
+      "chartNote": "Solid bars: plan through cutoff. Outlined bars: recorded through cutoff. * Incomplete subtotal. A dot marks known zero; no bar means no numeric value.",
+      "note": "Missing records do not mean a session was missed. The full target is shown separately from the plan through cutoff.",
+      "error": "We couldn't load this comparison.",
+      "table": "Values by week"
     }
   }
 }

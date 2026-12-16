@@ -4,7 +4,8 @@
     "description": "Explainable session comparison. Missing data remains unknown and does not count as non-compliance.",
     "window": {
       "week": "Week",
-      "month": "Month"
+      "month": "Month",
+      "fourWeeks": "Last 4 weeks"
     },
     "empty": "There are no planned sessions or realized workouts in this period.",
     "planningLimitations": "{count, plural, one {# date has unresolved planning} other {# dates have unresolved planning}}.",
@@ -31,6 +32,30 @@
       "durationMin": "Duration",
       "elevationGainM": "D+",
       "intensity": "Intensity / effort"
+    },
+    "weekly": {
+      "title": "Weekly progress",
+      "cutoff": "Through",
+      "distance": "Distance (km)",
+      "gain": "Elevation gain (m)",
+      "planned": "Planned through cutoff",
+      "realized": "Recorded through cutoff",
+      "full": "Full weekly plan",
+      "linked": "Linked activity",
+      "free": "Free activity",
+      "incomplete": "known subtotal — incomplete",
+      "unknown": "Unknown",
+      "empty": "No evidence",
+      "note": "Current effective plan; not a historical snapshot. Free activity does not establish completion of a prescribed session."
+    },
+    "series": {
+      "title": "Four-week evolution",
+      "week": "Week",
+      "partial": "Partial week",
+      "legend": "Solid: plan through cutoff; outlined: recorded through cutoff. An asterisk marks incomplete evidence; unknown values have no bar.",
+      "detail": "Current-week session detail",
+      "chart": "Weekly comparison chart",
+      "zero": "Known zero"
     }
   }
 }

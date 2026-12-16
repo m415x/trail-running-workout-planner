@@ -8,6 +8,7 @@ import type {
   PlanRealMetricOperand,
   PlanRealMetricUnit,
 } from '@/types'
+import type { WeeklyPlanRealAmount, WeeklyPlanRealSummary, WeeklyPlanRealSeriesWeek } from '@/types/training/plan-real-comparison.types'
 import { cn } from '@/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@ui/accordion'
 import { Badge } from '@ui/badge'
@@ -19,6 +20,7 @@ interface PlanRealComparisonProps {
   locale: string
   weekHref: string
   monthHref: string
+  seriesHref?: string
 }
 
 const stateStyles = {
@@ -76,11 +78,87 @@ function formatDelta(value: number | null, unit: PlanRealMetricUnit | null, loca
   return `${formatted} ${formatUnit(unit, locale)}`
 }
 
+function WeeklySummary({ summary, locale }: { summary: WeeklyPlanRealSummary; locale: string }) {
+  const en = locale === 'en'
+  const t = useTranslations('PlanRealComparison.weekly')
+  function format(amount: WeeklyPlanRealAmount) {
+    if (amount.value === null) return amount.state === 'empty' ? t('empty') : t('unknown')
+    const number = new Intl.NumberFormat(en ? 'en-US' : 'es-AR', { maximumFractionDigits: 2 }).format(amount.value)
+    return amount.state === 'incomplete' ? number + ' · ' + t('incomplete') : number
+  }
+  const rows = [['plannedToCutoff', t('planned')], ['realizedToCutoff', t('realized')], ['plannedFullWeek', t('full')], ['linkedRealized', t('linked')], ['freeRealized', t('free')]] as const
+  return (
+    <section aria-label={t('title')} className='mb-4 space-y-3 rounded-lg border p-3'>
+      <h4 className='font-semibold'>{t('title')}</h4>
+      <p className='text-sm'>{t('cutoff')}: {summary.cutoffDate}</p>
+      <table className='w-full table-fixed break-words text-sm'>
+        <thead><tr><th scope='col' className='w-2/5'></th><th scope='col'>{t('distance')}</th><th scope='col'>{t('gain')}</th></tr></thead>
+        <tbody>{rows.map(([key, label]) => <tr key={key} className='border-t'><th scope='row' className='py-2 text-left font-normal'>{label}</th><td className='p-1 text-center'>{format(summary.distanceKm[key])}</td><td className='p-1 text-center'>{format(summary.elevationGainM[key])}</td></tr>)}</tbody>
+      </table>
+      <p className='text-sm text-muted-foreground'>{t('note')}</p>
+    </section>
+  )
+}
+
+/** Two independent metric scales, with a textual equivalent for every bar. */
+function FourWeekSeries({ weeks, locale }: { weeks: readonly WeeklyPlanRealSeriesWeek[]; locale: string }) {
+  const t = useTranslations('PlanRealComparison')
+  const number = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-AR', { maximumFractionDigits: 2 })
+  const format = (amount: WeeklyPlanRealAmount) => amount.value === null
+    ? t(amount.state === 'empty' ? 'weekly.empty' : 'weekly.unknown')
+    : number.format(amount.value) + (amount.state === 'incomplete' ? ' · ' + t('weekly.incomplete') : '')
+  const keys = ['plannedToCutoff', 'realizedToCutoff', 'plannedFullWeek', 'linkedRealized', 'freeRealized'] as const
+  const labels = ['planned', 'realized', 'full', 'linked', 'free'] as const
+  return (
+    <section aria-label={t('series.title')} className='mb-4 space-y-6 rounded-lg border p-3'>
+      <h4 className='font-semibold'>{t('series.title')}</h4>
+      {(['distanceKm', 'elevationGainM'] as const).map(metric => {
+        const label = t(metric === 'distanceKm' ? 'weekly.distance' : 'weekly.gain')
+        const max = Math.max(1, ...weeks.flatMap(w => [w[metric].plannedToCutoff.value ?? 0, w[metric].realizedToCutoff.value ?? 0]))
+        return (
+          <div key={metric} className='space-y-3'>
+            <h5 className='font-medium'>{label}</h5>
+            <svg viewBox='0 0 320 126' className='w-full max-w-2xl text-foreground' aria-hidden='true'>
+              <line x1='8' x2='312' y1='100' y2='100' stroke='currentColor' strokeOpacity='.4' />
+              {weeks.map((week, i) => (
+                <g key={week.startDate}>
+                  {(['plannedToCutoff', 'realizedToCutoff'] as const).map((key, j) => {
+                    const amount = week[metric][key]
+                    if (amount.value === null) return null
+                    const height = amount.value / max * 80
+                    const x = 16 + i * 76 + j * 25
+                    return <g key={key}>
+                      {amount.value === 0 ? <circle cx={x + 10} cy='100' r='2' fill='currentColor' /> : <rect x={x} y={100 - height} width='20' height={height} fill={j === 0 ? 'currentColor' : 'none'} stroke='currentColor' strokeDasharray={amount.state === 'incomplete' ? '3 2' : undefined} />}
+                      {amount.state === 'incomplete' && <text x={x + 10} y={Math.max(10, 96 - height)} textAnchor='middle' fontSize='10' fill='currentColor'>*</text>}
+                    </g>
+                  })}
+                  <text x={39 + i * 76} y='116' textAnchor='middle' fontSize='9' fill='currentColor'>{week.startDate.slice(5)}</text>
+                </g>
+              ))}
+            </svg>
+            <p className='text-xs text-muted-foreground'>{t('series.legend')}</p>
+            <div className='space-y-2'>
+              {weeks.map(week => (
+                <table key={week.startDate} className='w-full table-fixed break-words text-sm'>
+                  <caption className='text-left font-medium'>{week.startDate} – {week.endDate}{week.cutoffDate !== week.endDate && <> · {t('series.partial')} · {t('weekly.cutoff')}: {week.cutoffDate}</>}</caption>
+                  <tbody>{keys.map((key, i) => <tr key={key} className='border-b'><th scope='row' className='w-1/2 py-1 text-left font-normal'>{t(`weekly.${labels[i]}`)}</th><td className='p-1 text-right'>{format(week[metric][key])}</td></tr>)}</tbody>
+                </table>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      <p className='text-sm text-muted-foreground'>{t('weekly.note')}</p>
+    </section>
+  )
+}
+
 export function PlanRealComparison({
   comparison,
   locale,
   weekHref,
   monthHref,
+  seriesHref,
 }: PlanRealComparisonProps) {
   const t = useTranslations('PlanRealComparison')
   const plannedItems = comparison.items.filter(item => item.kind === 'planned_session')
@@ -120,11 +198,11 @@ export function PlanRealComparison({
           </AccordionTrigger>
 
           <AccordionContent className='px-6 pb-6 [&_a]:no-underline'>
-            <div className='mb-4 flex justify-end gap-2'>
+            <div className='mb-4 flex flex-wrap justify-end gap-2'>
               <Link
                 href={weekHref}
                 className={buttonVariants({
-                  variant: comparison.window.kind === 'week' ? 'default' : 'outline',
+                  variant: comparison.window.kind === 'week' && !comparison.weeklySeries ? 'default' : 'outline',
                   size: 'sm',
                 })}
               >
@@ -139,8 +217,12 @@ export function PlanRealComparison({
               >
                 {t('window.month')}
               </Link>
+              {seriesHref && <Link href={seriesHref} aria-current={comparison.weeklySeries ? 'page' : undefined} className={buttonVariants({ variant: comparison.weeklySeries ? 'default' : 'outline', size: 'sm' })}>{t('window.fourWeeks')}</Link>}
             </div>
 
+            {comparison.weeklySeries && <FourWeekSeries weeks={comparison.weeklySeries} locale={locale} />}
+            {comparison.weeklySeries && <h4 className='mb-2 font-medium'>{t('series.detail')}</h4>}
+            {comparison.weeklySummary && !comparison.weeklySeries && <WeeklySummary summary={comparison.weeklySummary} locale={locale} />}
             <div className='space-y-4'>
               {comparison.planningLimitations.length > 0 && (
                 <div role='alert' className='rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm'>

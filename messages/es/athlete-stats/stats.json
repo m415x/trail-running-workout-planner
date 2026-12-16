@@ -94,6 +94,27 @@
         "same": "Igual",
         "insufficient": "Evidencia insuficiente"
       }
+    },
+    "planReal": {
+      "title": "Tu planificación y lo realizado",
+      "week": "Semana",
+      "fourWeeks": "Últimas 4 semanas",
+      "cutoff": "Corte inclusivo",
+      "partial": "Semana parcial",
+      "distance": "Distancia (km)",
+      "gain": "Desnivel positivo (m)",
+      "planned": "Plan al corte",
+      "realized": "Realizado al corte",
+      "full": "Objetivo semanal completo",
+      "linked": "Actividad vinculada",
+      "free": "Actividad libre",
+      "empty": "Sin evidencia",
+      "unknown": "Desconocido",
+      "incomplete": "Subtotal incompleto",
+      "chartNote": "Barras sólidas: plan al corte. Contorno: realizado al corte. * Subtotal incompleto. Un punto indica cero conocido; sin barra no hay valor numérico.",
+      "note": "La ausencia de registros no indica una sesión no realizada. El objetivo completo se muestra aparte del plan al corte.",
+      "error": "No pudimos cargar esta comparación.",
+      "table": "Valores por semana"
     }
   }
 }
