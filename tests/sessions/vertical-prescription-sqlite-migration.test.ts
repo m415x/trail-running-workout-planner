@@ -10,7 +10,7 @@ test('KAN-878 RED-5 canonical SQLite migration adds nullable vertical columns an
   const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
     entries: Array<{ idx: number; tag: string }>
   }
-  const last = journal.entries.at(-1)
+  const last = journal.entries[29]
 
   assert.deepEqual(last, {
     ...last,

@@ -77,7 +77,10 @@ test('KAN-892 runner-owned SQLite round trip, effective correction, audit and de
   assert.throws(() => correctManualRealizedTrainingRecord({ ...request, replacement: input(known(180), known(190)) }))
   assert.throws(() => correctManualRealizedTrainingRecord({ ...request, replacement: input(known(150)) }))
   assert.deepEqual(snapshot(), before)
-  const notesOnly = correctManualRealizedTrainingRecord({ ...request, replacement: { ...input(), athleteNotes: 'edited notes' } })
+  const legacyReplacement: ManualRealizedTrainingCaptureInput = { ...input(), metrics: { distanceKm: known(8), durationMin: known(60), elevationGainM: known(300), avgHrBpm: known(160), rpe: known(5) }, athleteNotes: 'edited notes' }
+  assert.throws(() => correctManualRealizedTrainingRecord({ ...request, replacement: { ...legacyReplacement, metrics: { ...legacyReplacement.metrics, avgHrBpm: known(190) } } }))
+  assert.deepEqual(snapshot(), before)
+  const notesOnly = correctManualRealizedTrainingRecord({ ...request, replacement: legacyReplacement })
   assert.deepEqual(peakOf(notesOnly.metrics), known(180))
   const audit = listRealizedTrainingCorrections(created.id)
   assert.equal(audit.length, 1)
