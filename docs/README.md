@@ -1,5 +1,9 @@
 # Documentation index
 
+## Active non-integrated checkpoint — KAN-595 / KAN-892 I1
+
+- [Observed workout peak HR — I1 handoff](handoffs/kan-595.md): functional acceptance and independent migration equivalence PASS at `93de9a63bc4be109f0aa2ae2244c748705f511e0`; documentary checker and Jira disposition pending. Not integrated; I2 not started.
+
 ## Latest integrated baseline — KAN-647
 
 - [Current handoff](handoffs/current.md), [KAN-647 story handoff](handoffs/kan-647.md), [PR #87](https://github.com/m415x/trail-running-workout-planner/pull/87), merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec` into dev. Exact functional candidate `cc34f62a2b41e63ab6d4a0b472223ebff5485066` premerge six-gate PASS (395087ms); operator postmerge six-gate PASS (395923ms), remote merge SHA verified, local SHA/status lines not independently supplied. I1–I3, KAN-891 and KAN-647 Finalizada; final checker PASS reported at expected dev `115f8f330557d72aca031fcfb4c6636010dec3bd`, Jira 15188/15189. KAN-889 independently deferred; no beta authorization.
