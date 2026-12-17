@@ -1,3 +1,4 @@
+import type { GpxMetricName, GpxMetricProvenanceMap } from './gpx-metric-acceptance'
 import { randomUUID } from 'node:crypto'
 import { and, asc, eq } from 'drizzle-orm'
 
@@ -47,6 +48,7 @@ function snapshotFromRows(
       peakHrBpm: metric('peakHrBpm', log.peakHr, evidence.knownMetricFields),
       rpe: metric('rpe', log.rpe, evidence.knownMetricFields),
     },
+    ...(evidence.metricProvenance ? { metricProvenance: evidence.metricProvenance } : {}),
     feeling: log.feeling,
     athleteNotes: log.athleteNotes,
   }
@@ -79,7 +81,12 @@ function resolveReplacementScope(
  */
 export function correctManualRealizedTrainingRecord(
   input: ManualRealizedTrainingCorrectionInput,
+  acceptedProvenance?: GpxMetricProvenanceMap,
 ): RealizedTrainingRecord {
+  return db.transaction(() => correctWithinTransaction(input, acceptedProvenance), { behavior: 'immediate' })
+}
+
+function correctWithinTransaction(input: ManualRealizedTrainingCorrectionInput, acceptedProvenance?: GpxMetricProvenanceMap): RealizedTrainingRecord {
   const existing = db
     .select({ log: workoutLogs, evidence: workoutLogEvidence })
     .from(workoutLogs)
@@ -115,7 +122,15 @@ export function correctManualRealizedTrainingRecord(
     loggedAt: existing.log.loggedAt,
   })
   const before = snapshotFromRows(existing.log, existing.evidence)
+  const provenance: GpxMetricProvenanceMap = { ...existing.evidence.metricProvenance }
+  for (const key of Object.keys(provenance) as GpxMetricName[]) {
+    const old = before.metrics[key]
+    const next = scopedReplacement.metrics[key]
+    if (old?.state !== 'known' || next?.state !== 'known' || old.value !== next.value) delete provenance[key]
+  }
+  Object.assign(provenance, acceptedProvenance)
   const after: RealizedTrainingCorrectionSnapshot = {
+    ...(existing.evidence.metricProvenance || acceptedProvenance ? { metricProvenance: provenance } : {}),
     sessionId: mapped.workoutLog.sessionId,
     workoutId: mapped.workoutLog.workoutId,
     date: mapped.workoutLog.date,
@@ -150,6 +165,7 @@ export function correctManualRealizedTrainingRecord(
     tx.update(workoutLogEvidence)
       .set({
         knownMetricFields: [...mapped.evidence.knownMetricFields],
+        ...(existing.evidence.metricProvenance || acceptedProvenance ? { metricProvenance: provenance } : {}),
         updatedAt: correctedAt,
       })
       .where(eq(workoutLogEvidence.id, existing.evidence.id))

@@ -1,3 +1,4 @@
+import type { GpxMetricProvenanceMap } from './gpx-metric-acceptance'
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, gte, lte, inArray, or, sql } from 'drizzle-orm'
 
@@ -172,6 +173,7 @@ export function listRealizedTrainingRecordsForAthleteInDateRange(
  */
 export function createManualRealizedTrainingRecord(
   input: ManualRealizedTrainingCaptureInput,
+  metricProvenance?: GpxMetricProvenanceMap,
 ): RealizedTrainingRecord {
   const validation = validateManualRealizedTrainingCapture(input)
   if (!validation.ok) throw new InvalidRealizedTrainingCaptureError(validation.issues)
@@ -196,6 +198,7 @@ export function createManualRealizedTrainingRecord(
     tx.insert(workoutLogEvidence)
       .values({
         ...rows.evidence,
+        ...(metricProvenance ? { metricProvenance } : {}),
         knownMetricFields: [...rows.evidence.knownMetricFields],
         createdAt: timestamp,
         updatedAt: timestamp,
