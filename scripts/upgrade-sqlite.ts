@@ -386,7 +386,7 @@ if (state === 'versioned') {
   // Reject registered H7A physical/hash drift before any metadata reconciliation.
   const preflight = new Database(sqlitePath, { fileMustExist: true, readonly: true })
   try {
-    const violations = [...inspectH7aMigrationGuard(preflight), ...inspectObservedPeakMigrationGuard(preflight)]
+    const violations = inspectH7aMigrationGuard(preflight)
     if (violations.length > 0) throw new Error(
       'SQLite migration drift: ' + violations.join('; '),
     )
@@ -752,6 +752,18 @@ if (state === "versioned") {
     }
   } finally {
     sqlite.close()
+  }
+}
+
+// Preserve the authoritative KAN-615 history rejection before checking
+// later migration-specific drift. Both checks precede reconciliation.
+if (state === 'versioned') {
+  const preflight = new Database(sqlitePath, { fileMustExist: true, readonly: true })
+  try {
+    const violations = inspectObservedPeakMigrationGuard(preflight)
+    if (violations.length > 0) throw new Error('SQLite observed peak migration drift: ' + violations.join('; '))
+  } finally {
+    preflight.close()
   }
 }
 
