@@ -3,6 +3,8 @@ import { auditH7aPhysicalSchema } from './h7a-physical-schema'
 import { inspectH7aMigrationGuard } from './h7a-metadata-drift-guard'
 import { auditVerticalPrescriptionSqliteSchema } from './vertical-prescription-sqlite-schema-guard'
 
+import { auditObservedPeakSqliteSchema, inspectObservedPeakMigrationGuard } from './observed-peak-sqlite-schema-guard'
+
 const sqlite = new Database(process.env.SQLITE_SCENARIO_MODE === '1' ? (process.env.SQLITE_DATABASE_PATH ?? (() => { throw new Error('SQLITE_DATABASE_PATH is required for SQLite scenario verification') })()) : 'sqlite.db', { fileMustExist: true })
 try {
   const requiredTables = [
@@ -197,6 +199,9 @@ try {
   if (h7aFailures.length > 0) {
     throw new Error('SQLite H7A physical/metadata drift: ' + [...new Set(h7aFailures)].join('; '))
   }
+
+  const peakFailures = [...auditObservedPeakSqliteSchema(sqlite), ...inspectObservedPeakMigrationGuard(sqlite)]
+  if (peakFailures.length > 0) throw new Error('SQLite observed peak schema drift: ' + [...new Set(peakFailures)].join('; '))
 
   const foreignKeyErrors = sqlite.pragma('foreign_key_check') as unknown[]
   if (foreignKeyErrors.length > 0) throw new Error('SQLite foreign key integrity check failed')
