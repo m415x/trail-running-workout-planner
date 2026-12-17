@@ -92,8 +92,13 @@ test('KAN-893 durable acceptance: correction replay, stale revision conflict, ma
   assert.equal(evidence(id).provenance.elevationGainM.operationId, 'op-a')
   const audit = listRealizedTrainingCorrections(id)
   assert.equal(audit.length, 2)
-  assert.equal(Reflect.get(audit[1].before, 'metricProvenance').peakHrBpm.operationId, 'op-c')
-  assert.equal(Reflect.get(audit[1].after, 'metricProvenance').peakHrBpm, undefined)
+  const beforeProvenance = audit[1].before.metricProvenance
+  const afterProvenance = audit[1].after.metricProvenance
+  assert.ok(beforeProvenance?.peakHrBpm)
+  assert.equal(beforeProvenance.peakHrBpm.operationId, 'op-c')
+  assert.ok(afterProvenance)
+  assert.equal(afterProvenance.peakHrBpm, undefined)
+  assert.equal(afterProvenance.elevationGainM?.operationId, 'op-a')
   assert.deepEqual(api.acceptRealizedGpx(correction).record, result.record)
   assert.equal(rows('workout_log_corrections').length, 2)
 })
