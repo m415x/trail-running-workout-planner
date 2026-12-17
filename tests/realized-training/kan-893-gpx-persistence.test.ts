@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { beforeEach, test } from 'node:test'
+import { sqliteConnection as db } from '@/db'
+import { correctManualRealizedTrainingRecord, listRealizedTrainingCorrections } from '@/lib/realized-training/realized-training-correction-repository'
+import type { ManualRealizedTrainingCaptureInput } from '@/types/training/realized-training-capture.types'
+
+// Runner-owned SQLite only. Minimal physical fixture; canonical generated
+// migrations and cross-connection concurrency get separate integration tests.
+const modulePath = '../../lib/realized-training/gpx-acceptance-repository'
+const xml = readFileSync('tests/fixtures/gpx/kan-893-segments.gpx', 'utf8')
+const known = (value: number) => ({ state: 'known' as const, value })
+const capture: ManualRealizedTrainingCaptureInput = {
+  athleteId: 'gpx-a', sessionId: null, workoutId: null,
+  date: '2026-12-01', performedAt: '2026-12-01T08:00:00Z', status: 'completed',
+  metrics: { distanceKm: known(5), durationMin: known(45), elevationGainM: known(50), avgHrBpm: known(150), peakHrBpm: { state: 'unknown' }, rpe: known(6) },
+  feeling: null, athleteNotes: 'manual',
+}
+const scope = { userId: 'actor-a', teamId: 'team-a', athleteProfileId: 'gpx-a' }
+const request = { scope, operationId: 'op-a', xml, selected: ['peakHrBpm', 'elevationGainM'], capture, target: { kind: 'create' as const } }
+function rows(table: string) {
+  return db.prepare('SELECT * FROM ' + table + ' ORDER BY id').all()
+}
+const snapshot = () => ['workout_logs', 'workout_log_evidence', 'workout_log_corrections', 'workout_log_gpx_acceptances'].map(rows)
+function evidence(id: string) {
+  const row = db.prepare('SELECT source, source_activity_id, metric_provenance FROM workout_log_evidence WHERE workout_log_id = ?').get(id) as { source: string; source_activity_id: string | null; metric_provenance: string | null }
+  return { source: row.source, sourceActivityId: row.source_activity_id, provenance: JSON.parse(row.metric_provenance ?? '{}') }
+}
+
+beforeEach(() => {
+  assert.ok(process.env.NODE_TEST_CONTEXT !== undefined || process.env.SQLITE_SCENARIO_MODE === '1', 'isolated test runtime required')
+  db.exec(
+    'DROP TABLE IF EXISTS workout_log_gpx_acceptances; DROP TABLE IF EXISTS workout_log_corrections; DROP TABLE IF EXISTS workout_log_evidence; DROP TABLE IF EXISTS workout_logs; DROP TABLE IF EXISTS athlete_profiles; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS teams;' +
+    'CREATE TABLE teams (id TEXT PRIMARY KEY); CREATE TABLE users (id TEXT PRIMARY KEY);' +
+    'CREATE TABLE athlete_profiles (id TEXT PRIMARY KEY, team_id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0);' +
+    'CREATE TABLE workout_logs (id TEXT PRIMARY KEY, is_deleted INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, athlete_id TEXT NOT NULL, session_id TEXT, workout_id TEXT, date TEXT NOT NULL, status TEXT NOT NULL, distance_km REAL NOT NULL DEFAULT 0, duration_min REAL NOT NULL DEFAULT 0, elevation_gain INTEGER NOT NULL DEFAULT 0, avg_hr INTEGER, peak_hr INTEGER, feeling TEXT, rpe INTEGER, athlete_notes TEXT, performed_at TEXT, logged_at TEXT NOT NULL);' +
+    'CREATE TABLE workout_log_evidence (id TEXT PRIMARY KEY, is_deleted INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, workout_log_id TEXT NOT NULL UNIQUE, source TEXT NOT NULL, source_activity_id TEXT, known_metric_fields TEXT NOT NULL, metric_provenance TEXT);' +
+    'CREATE TABLE workout_log_corrections (id TEXT PRIMARY KEY, is_deleted INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, workout_log_id TEXT NOT NULL, corrected_by_user_id TEXT NOT NULL, corrected_at TEXT NOT NULL, reason TEXT, before_snapshot TEXT NOT NULL, after_snapshot TEXT NOT NULL);' +
+    'CREATE TABLE workout_log_gpx_acceptances (id TEXT PRIMARY KEY, team_id TEXT NOT NULL, athlete_id TEXT NOT NULL, actor_user_id TEXT NOT NULL, operation_id TEXT NOT NULL, workout_log_id TEXT NOT NULL, request_digest TEXT NOT NULL, file_digest TEXT NOT NULL, result_snapshot TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(team_id, athlete_id, actor_user_id, operation_id));' +
+    "INSERT INTO teams VALUES ('team-a'),('team-b'); INSERT INTO users VALUES ('actor-a'),('actor-b'); INSERT INTO athlete_profiles VALUES ('gpx-a','team-a',0),('gpx-b','team-b',0);"
+  )
+})
+
+test('KAN-893 durable acceptance: canonical manual WorkoutLog, selected provenance, exact replay and independent operation', async () => {
+  const api = await import(modulePath)
+  const first = api.acceptRealizedGpx(request)
+  assert.equal(first.ok, true)
+  const id = first.record.id
+  assert.deepEqual(first.record.metrics.peakHrBpm, known(180))
+  assert.deepEqual(first.record.metrics.elevationGainM, known(15))
+  const persisted = evidence(id)
+  assert.equal(persisted.source, 'manual')
+  assert.equal(persisted.sourceActivityId, null)
+  assert.deepEqual(Object.keys(persisted.provenance).sort(), ['elevationGainM', 'peakHrBpm'])
+  assert.equal(persisted.provenance.peakHrBpm.operationId, 'op-a')
+  const before = snapshot()
+  assert.deepEqual(api.acceptRealizedGpx(request).record, first.record)
+  assert.deepEqual(snapshot(), before)
+  assert.equal(api.acceptRealizedGpx({ ...request, selected: ['peakHrBpm'] }).ok, false)
+  assert.deepEqual(snapshot(), before)
+  const second = api.acceptRealizedGpx({ ...request, operationId: 'op-b' })
+  assert.equal(second.ok, true)
+  assert.notEqual(second.record.id, id)
+  assert.equal(rows('workout_logs').length, 2)
+  assert.equal(rows('workout_log_gpx_acceptances').length, 2)
+  assert.ok(!JSON.stringify(snapshot()).includes('<trkpt'))
+})
+
+test('KAN-893 durable acceptance: correction replay, stale revision conflict, manual override and audit history', async () => {
+  const api = await import(modulePath)
+  const first = api.acceptRealizedGpx(request)
+  assert.equal(first.ok, true)
+  const id = first.record.id
+  const revision = api.getRealizedGpxRevision(scope, id)
+  assert.equal(typeof revision, 'string')
+  const correction = { ...request, operationId: 'op-c', selected: ['peakHrBpm'], target: { kind: 'correct', workoutLogId: id, expectedRevision: revision }, capture: { ...capture, metrics: { ...capture.metrics, elevationGainM: known(15) }, athleteNotes: 'changed' } }
+  const result = api.acceptRealizedGpx(correction)
+  assert.equal(result.ok, true)
+  assert.equal(result.record.id, id)
+  assert.equal(rows('workout_logs').length, 1)
+  assert.equal(rows('workout_log_corrections').length, 1)
+  assert.equal(evidence(id).provenance.elevationGainM.operationId, 'op-a')
+  assert.equal(evidence(id).provenance.peakHrBpm.operationId, 'op-c')
+  const after = snapshot()
+  assert.deepEqual(api.acceptRealizedGpx(correction).record, result.record)
+  assert.deepEqual(snapshot(), after)
+  assert.equal(api.acceptRealizedGpx({ ...correction, operationId: 'op-stale' }).ok, false)
+  assert.deepEqual(snapshot(), after)
+  const manual = correctManualRealizedTrainingRecord({ workoutLogId: id, athleteId: 'gpx-a', correctedByUserId: 'actor-a', reason: null, replacement: { ...correction.capture, metrics: { ...correction.capture.metrics, peakHrBpm: known(185) } } })
+  assert.deepEqual(manual.metrics.peakHrBpm, known(185))
+  assert.equal(evidence(id).provenance.peakHrBpm, undefined)
+  assert.equal(evidence(id).provenance.elevationGainM.operationId, 'op-a')
+  const audit = listRealizedTrainingCorrections(id)
+  assert.equal(audit.length, 2)
+  assert.equal(Reflect.get(audit[1].before, 'metricProvenance').peakHrBpm.operationId, 'op-c')
+  assert.equal(Reflect.get(audit[1].after, 'metricProvenance').peakHrBpm, undefined)
+  assert.deepEqual(api.acceptRealizedGpx(correction).record, result.record)
+  assert.equal(rows('workout_log_corrections').length, 2)
+})
+
+test('KAN-893 durable acceptance: scope mismatch and invalid effective capture write nothing', async () => {
+  const api = await import(modulePath)
+  const before = snapshot()
+  assert.equal(api.acceptRealizedGpx({ ...request, scope: { ...scope, teamId: 'team-b' } }).ok, false)
+  assert.equal(api.acceptRealizedGpx({ ...request, capture: { ...capture, athleteId: 'gpx-b' } }).ok, false)
+  assert.equal(api.acceptRealizedGpx({ ...request, capture: { ...capture, metrics: { ...capture.metrics, avgHrBpm: known(190) } } }).ok, false)
+  assert.deepEqual(snapshot(), before)
+})
+
+test('KAN-893 durable acceptance: failure recording receipt rolls back create and correction', async () => {
+  const api = await import(modulePath)
+  const first = api.acceptRealizedGpx(request)
+  assert.equal(first.ok, true)
+  const id = first.record.id
+  const revision = api.getRealizedGpxRevision(scope, id)
+  db.exec("CREATE TRIGGER reject_receipt BEFORE INSERT ON workout_log_gpx_acceptances BEGIN SELECT RAISE(ABORT, 'forced receipt failure'); END")
+  const before = snapshot()
+  assert.equal(api.acceptRealizedGpx({ ...request, operationId: 'op-fail-create' }).ok, false)
+  assert.deepEqual(snapshot(), before)
+  assert.equal(api.acceptRealizedGpx({ ...request, operationId: 'op-fail-correct', target: { kind: 'correct', workoutLogId: id, expectedRevision: revision } }).ok, false)
+  assert.deepEqual(snapshot(), before)
+})
