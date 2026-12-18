@@ -19,6 +19,8 @@ Key competition documents:
 
 `realized-training/` owns durable performed-training evidence and capture/linkage semantics. Registration or race-result data must not silently create realized training.
 
+- [Realized training corrections and KAN-595 GPX contract](realized-training/realized-training-corrections.md) — stable WorkoutLog identity, observed peak HR, per-metric provenance, revision guards, atomic receipts and PostgreSQL rollout limitation.
+
 ### Monitoring
 
 `monitoring/` owns monitoring/analytics contracts built from authoritative evidence.

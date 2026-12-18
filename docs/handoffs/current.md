@@ -1,4 +1,14 @@
-# Current integrated handoff — KAN-647 weekly and longitudinal plan-real follow-up (2026-12-16)
+# Current integrated handoff — KAN-595 observed workout peak HR and GPX-assisted capture (2026-12-18)
+
+- **Integrated:** [PR #88](https://github.com/m415x/trail-running-workout-planner/pull/88), ordinary merge `73744b89570b23ac5f89d66c3d0c6f6805866414` into `dev` from documentary PR head `e5c5e41b3a8ed25c878fba37ad8ad383099d2e76`, prior dev `68b95fcf3f99af6c531babcb0fefe8083f5f4887`. Remote merge and dev verified, comparison PR head to merge: zero changed files. Vercel pre/postmerge success; no PR Actions runs or formal review submissions returned; protection API inaccessible, ordinary merge accepted without bypass.
+- **Verification:** Functional candidate `bbe5cfce330335331a32c0fadcf126db4746aa0e` operator `pn verify --db` PASS 6/6 (350437ms), premerge documentary checker PASS at exact PR head. Operator exact dev merge SHA postmerge `pn verify --db` **PASS 6/6**: Tests 174344ms, TypeScript 10362ms, ESLint 31069ms, Build 21318ms, i18n 420ms, SQLite 48502ms, total 286015ms (Jira 15207–15209). This postmerge documentation-only publication requires `pn docs:handoff:check`, not a new functional gate.
+- **Delivered:** Optional observed workout peak HR independent of physiological HR; explicit known/unknown; activity GPX server-derived metric preview and selective acceptance, per-metric provenance and audit, bounded upload, scoped atomic idempotent receipt. Home lists active free workouts independently by WorkoutLog ID; correction restores effective fields/provenance, enforces opened revision and updates the same record, preserves plan adherence and allows further legitimate free records. Existing H2/H3/H5A/H6 and Coach isolation boundaries remain authoritative. I1 A1–A3 and I2 A1–A11 operator acceptance evidenced in [story handoff](kan-595.md); automated isolation/conflict regression, not a new exhaustive multi-Team authenticated HTTP matrix.
+- **Persistence and limits:** canonical SQLite 0030/0031 locally applied with protected evidence; 0031 backup integrity/logical equivalence, 32/32 migration history and 53/53 original application tables preserved. Keep ignored backup and manifest, root SQLite, existing identities and feature ref; no reseed or further migration. PostgreSQL 0044/0045 static parity only; no production application or runtime certification. 0045 private GPX receipt table does not declare RLS; effective privileges are unverified and explicit remediation and nonprivileged isolation verification are required before any PostgreSQL rollout. No beta KAN-567 authorization.
+- **Closure status:** KAN-892/I1 and KAN-893/I2 Finalizada/Listo; KAN-595 integrated and postmerge gate accredited, administrative closure pending final documentary checker and Jira transition. No additional story-specific worktree created; retirement not applicable. No next story selected. See [durable correction/GPX contract](../architecture/realized-training/realized-training-corrections.md#kan-595-observed-peak-hr-and-gpx-assisted-corrections).
+
+---
+
+# Previous integrated handoff — KAN-647 weekly and longitudinal plan-real follow-up (2026-12-16)
 
 - **Integrated:** [PR #87](https://github.com/m415x/trail-running-workout-planner/pull/87), ordinary merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec` into dev from documentary head `be960efc7ee230bc6c891190ba327077baaba42f`, prior dev `01785dfe459a40eb55bb30f9c93f12724ec97f4c`. Remote dev verified at merge before documentation publication. 36 commits/19 files, +886/-27. Vercel pre/postmerge success (Canceled by Ignored Build Step; no deployed build accredited), Preview Comments success, no Actions runs returned for queried SHA values. Branch protection endpoint 403; ordinary merge accepted, no bypass requested or formal human review accredited.
 - **Verification:** Exact local functional candidate `cc34f62a2b41e63ab6d4a0b472223ebff5485066` operator `pn verify --db` PASS 6/6 (395087ms); premerge documentary checker PASS reported. Postmerge operator `pn verify --db` PASS 6/6 (395923ms): Tests 239313ms, TypeScript 18524ms, ESLint 46711ms, Build 35618ms, i18n 324ms, SQLite 55433ms. Remote dev exact merge confirmed; local SHA/status lines not included in postmerge output. Candidate, merge and subsequent documentary SHAs distinct. Final documentary checker PASS reported at expected dev `115f8f330557d72aca031fcfb4c6636010dec3bd`; no further functional gate for docs-only publication.
@@ -17,7 +27,7 @@
 
 ---
 
-# Current integrated handoff — KAN-885 local acceptance Next.js launcher (2026-11-27)
+# Previous integrated handoff — KAN-885 local acceptance Next.js launcher (2026-11-27)
 
 - **Integrated:** [PR #84](https://github.com/m415x/trail-running-workout-planner/pull/84) ordinary merge `556c5092017bfda628c9dd8af9038a8ef9be4316` into `dev`, from approved PR HEAD `dbd556ef5afa1f9a8f77605eaf9c351e73b58d11` and premerge `dev@42c024ee67b83945d50d364622b6f388f4079df4`. Remote compare confirmed `dev` identical to merge SHA (ahead=0, behind=0); Vercel postmerge status SUCCESS. No PR-triggered GitHub Actions workflow runs returned by the available filtered query; no claim about all possible CI providers.
 - **Postmerge verification:** operator independently reports `git rev-parse HEAD` = `556c5092017bfda628c9dd8af9038a8ef9be4316` and `pn verify --db` **PASS 6/6** at that exact SHA: Tests 263816 ms; TypeScript 19038 ms; ESLint 54789 ms; Build 38989 ms; i18n 602 ms; SQLite 77440 ms; total 454674 ms. Premerge documentation checker **PASS** at `dbd556ef...`; the final postmerge documentary checker **PASS** was operator-reported at exact `dev@4077a499380019380b499056d3aacca3ee2ea62b` (`tsx scripts/check-handoff-docs.ts` → `HANDOFF DOCS: PASS`); subsequent closure-only documentation updates are not a functional code change. No extra functional gate is justified solely by this documentary update.
@@ -26,7 +36,7 @@
 
 ---
 
-# Current integrated maintenance baseline — Next.js 16.4.6 / pnpm 12.21.0 (2026-11-20)
+# Previous integrated maintenance baseline — Next.js 16.4.6 / pnpm 12.21.0 (2026-11-20)
 
 - **Integrated:** [PR #83](https://github.com/m415x/trail-running-workout-planner/pull/83) ordinary merge `3559370983087d4158d6e71c159d7164d6134aa2` to `dev` from exact PR head `153b6092b7f4c60631c287db9b9c93124732dae2`; prior `dev@3ae8b33efa1d5bd37d8f353f38f3e4fc49b489da`. Scope: `next` and `eslint-config-next` 16.4.3 → 16.4.6; `pnpm` 12.4.1 → 12.21.0, with synchronized `package.json` and `pnpm-lock.yaml`. Only four files in PR, including two historical test contract corrections; no application code, schema, or authentication policy modifications. No new Jira issue requested.
 - **Evidence:** Original Next.js-only operator gate PASS 6/6 and real authenticated KAN-855 disposable-fixture smoke PASS 8/8. Combined initial SHA `0a5ffa022f35645c6d7259a4152f5063622cd9b3` failed 3 tests due to literal pnpm 12.4.1 assertions; reported causal RED, two focused corrections `2ceed97ddbb058c14e0a807a8ca127b60dec7d85` and `153b6092b7f4c60631c287db9b9c93124732dae2`, reported focal GREEN 5/5. Exact final candidate operator `pn verify --db` PASS 6/6 (730656ms). Vercel status `success` on candidate and independently confirmed on merge; **no GitHub Actions workflow run reported**. Candidate gate is operator evidence, not independently rerun by the agent; **no postmerge local six-stage gate yet**.
@@ -34,7 +44,7 @@
 
 ---
 
-# Current integrated handoff — KAN-871 Global Race Catalog authorization (2026-11-17)
+# Previous integrated handoff — KAN-871 Global Race Catalog authorization (2026-11-17)
 
 - **Integrated:** [PR #82](https://github.com/m415x/trail-running-workout-planner/pull/82). PR #82 ordinary merge `a75d8db7ea9580ed12dfb30af2548e4ccb87a3fa` into `dev`; premerge functional gate at `9d39f4b200b5acc963098ba8bdb2a255b64c9863`, documentary PR head `175b0c6c15baf8385054932e6fd4c11219044b32`, HANDOFF DOCS PASS reported (14788). Exact-SHA postmerge `pn verify --db` PASS 6/6 (293741ms, Jira 14791); Vercel pre/postmerge success, no PR GitHub Actions runs reported or formal human review.
 - **Delivered:** fresh H2 and strict private EPT userId allowlist before catalog writes; nine maintenance links/routes gated ES/EN; global ownership, consumers, lifecycle and snapshots unchanged. Real disposable SQLite actor/3×3 matrices plus authentic Supabase H2 browser CREATE ALLOW and revoked UPDATE POST DENY, identical logical snapshot; keyboard PASS. No PostgreSQL deployment or full HTTP matrix claim. [Architecture](../architecture/competitions/race-catalog.md), [story handoff](kan-871.md).
@@ -42,7 +52,7 @@
 
 ---
 
-# Current integrated handoff — KAN-644 Coach Operational Home (2026-11-07)
+# Previous integrated handoff — KAN-644 Coach Operational Home (2026-11-07)
 
 - **Integrated:** [PR #81](https://github.com/m415x/trail-running-workout-planner/pull/81), ordinary merge `a6dae557e2bbeb101780b0e53a83ac62524c86e8` into `dev` from feature PR head `b1b09c41e72d9928c03cee96fefe68b8bdc5c4e4`, base `dev@7aa26dc60085b946852d78a747031fa9863fcd3e`; 32 changed files, 53 commits ahead, zero behind, mergeable clean. GitHub confirms PR merged and dev SHA equal merge SHA. Vercel context success on PR and merge; **no GitHub Actions run for feature branch was reported**. Operator-reported postmerge `pn verify --db` **PASS 6/6** on integrated documentary HEAD `aa05c16b70a4803e643628823fb86c1838fb4036` (380218ms), before this index correction.
 - **Candidate verification:** Operator `pn verify --db` 6/6 PASS at functional/acceptance SHA `ecdc9381fbbb9c31b9128e47fedfb8cd108fd79b`, total 303520ms (Jira KAN-870 `14703`), then `HANDOFF DOCS: PASS` at documentary SHA `b1b09c41e72d9928c03cee96fefe68b8bdc5c4e4`. Distinct SHAs; a separate full postmerge gate was subsequently reported at `aa05c16b...`, not at this later documentation-only SHA. AC1–AC14 with contractual disposition in [story handoff](kan-644.md) and [T6 browser acceptance matrix](../acceptance/kan-869-coach-home-browser-matrix.md).
@@ -52,7 +62,7 @@
 
 ---
 
-# Current integrated handoff — KAN-858/T5 (2026-11-02)
+# Previous integrated handoff — KAN-858/T5 (2026-11-02)
 
 - **Integrated:** [PR #80](https://github.com/m415x/trail-running-workout-planner/pull/80), ordinary merge `a933f332b27c43004b6845753ded4a1ce8463f61` into `dev`; candidate/documentary head `44f56e4bf6f00722d40321501679114dc18f001e`; base `7378f94bfb7857a938603c1e710ff1ff6da20714`. Sole production change: `app/actions/session-actions.ts` passes H3/H4A server-owned `planningAccess.teamId` to `validatePrescriptionReferences()` for both creation and edition, removing `CURRENT_TEAM_ID='team_1'`; existing authorization guards unchanged.
 - **Evidence:** RED boundary SHA `a1167b34ba6ed2fdb040fb06c4305812123fa466` confirmed `groupNotFound` for valid Team B; GREEN product `d08b0f54a098e16132455b9085e82099a112c81a`, wiring `794b309de5207ff49d1b9f9984fac2bb462d1aba`. T2/T3/T4 SQLite regressions GREEN operator-reported, no invented RED. Candidate `pn verify --db` 6/6 PASS on functional `cce7607837b8e3a1cf92c42375787cf136c6aac3` (Jira 14627); candidate documentary `pn docs:handoff:check` PASS operator-reported on `44f56e4b...`. Postmerge operator reports `pn verify --db` PASS for integrated `dev@a933f332...`, without full timing log or separate local SHA attestation (Jira 14629). Vercel success at PR head; no formal human review submission.
@@ -61,7 +71,7 @@
 
 ---
 
-# Current integrated handoff — KAN-851/T5 / KAN-625 (2026-11-01)
+# Previous integrated handoff — KAN-851/T5 / KAN-625 (2026-11-01)
 
 - **Integrated:** [PR #79](https://github.com/m415x/trail-running-workout-planner/pull/79), ordinary merge `1b943c240bed793d0d79c22830c25cdc8b6d0f3f`, PR head `5d91121fafb0574669318bad752b684b890f38d5`, previous dev `0a06fef4f166e1c15528a14324c2f50b3cf4cf44`. Four TypeScript acceptance contracts and three documentation files; no routing, auth-policy, schema or dependency changes.
 - **Candidate evidence:** `pn verify --db` PASS 6/6 operator-reported at functional SHA `ae8bf18daab5547288eee454982acfc58e9cfe5d`; `HANDOFF DOCS: PASS` operator-reported at documentary candidate `5d91121f...`. GitHub Vercel success on PR and merge `1b943c...`. Formal PR review submissions: none; technical diff assessed before ordinary merge. Do not infer GitHub Actions or an independent Supabase acceptance gate.
@@ -70,7 +80,7 @@
 
 ---
 
-# Current integrated handoff — KAN-857/S5 security closure (2026-10-29)
+# Previous integrated handoff — KAN-857/S5 security closure (2026-10-29)
 
 - **Integrated:** [PR #78](https://github.com/m415x/trail-running-workout-planner/pull/78) ordinary merge `0754de0d96284dbba85baf5837a8ac80b6b1668e`, PR HEAD `a4f01b6cd4f0543f6c102d781442c2940cdb9d99`, base `dev@7ff1f7d4b56a932556df887f55dd6f23b5f67b2e`. Documentation-only: [S5 evidence matrix](../security/kan-857-security-closure-matrix.md), [S5 story handoff](kan-857.md), docs index. No functional/dependency/schema/operational DB changes.
 - **Evidence:** operator `pn docs:handoff:check` PASS reported on S5 PR head; Vercel status success. Earlier S4 integrated combined functional `pn verify --db` PASS 6/6 operator-reported at `9a58a881cb688acca82f1bd10a0c342ee96c46bd`; no automatic re-run solely for S5 documentation. The final integrated docs checker on the documentary HEAD containing this entry remains **pending**.
@@ -79,7 +89,7 @@
 
 ---
 
-# Current integrated handoff — KAN-856/S4 (2026-10-29)
+# Previous integrated handoff — KAN-856/S4 (2026-10-29)
 
 - **Integrated:** [PR #77](https://github.com/m415x/trail-running-workout-planner/pull/77) by ordinary merge `9a58a881cb688acca82f1bd10a0c342ee96c46bd` into `dev`, reviewed head `4e57f9c7430492ac47ddc56741cce4d3696f0f9b`. Zod direct dependency `^4.4.3` → `^4.6.7`, pnpm resolution 4.6.7; Zod 3 transitively preserved. Five-file PR: manifest, lock, contract test, story handoff and index. No DB changes.
 - **Evidence:** premerge `pn install --frozen-lockfile`, focal Race Catalog/Zod test + typecheck, `pn verify --db` PASS 6/6 and `HANDOFF DOCS: PASS` reported by operator. Initial gate FAIL traced to inherited KAN-855 disposable SQLite variables, cleaned without modifying code. Postmerge operator reports `pn verify --db` PASS and `pn docs:handoff:check` PASS for integrated `dev@9a58a881...`; raw full gate output/independent local HEAD not provided. Remote Vercel status success on merge.
@@ -88,7 +98,7 @@
 
 ---
 
-# Current integrated handoff — KAN-855/S3 (2026-10-29)
+# Previous integrated handoff — KAN-855/S3 (2026-10-29)
 
 - **Integrated:** [PR #76](https://github.com/m415x/trail-running-workout-planner/pull/76) ordinary merge `bf62a678bd0c7f5b1c680c638c0636607d827549`, PR HEAD `3fb51903fa2ef9e51a6f0db227b8c7b7fd2c42d4`, prior dev `0a7e197c29af80be4479a3c739aa63a589c2427c`. Next/eslint-config-next upgraded 16.3.8 → 16.4.3, 18 files. No KAN-856/KAN-858.
 - **Operator premerge evidence:** `pn verify --db` PASS 6/6 on functional candidate `913b1d97a036aeea7ccdb9a8ce02dea331c1b6cf`; final documentation-only PR HEAD `3fb51903...` had `pn docs:handoff:check` PASS. No postmerge functional gate yet.
@@ -98,7 +108,7 @@
 
 ---
 
-# Current integrated handoff — KAN-854/S2 (2026-10-27)
+# Previous integrated handoff — KAN-854/S2 (2026-10-27)
 
 - **Integrated S2:** [PR #75](https://github.com/m415x/trail-running-workout-planner/pull/75) merged normally into `dev` at `8c4757ae5bbc4511952c932558918b349b94c3b2`. Candidate SHA `dd59907df026cac301db86d938b017606ade0d3e`, base `7db8331b23f8770db8169b8b0d3d91d978d463fd`. Clean 12-file reduction: seven durable docs, capture helper and four autonomous deterministic tests. No Next.js/Zod/package/lockfile change; no experimental runner exclusions. See [story handoff](kan-854.md), [retention policy](../security/kan-854-test-retention-policy.md) and [causal matrix](../security/kan-854-t5-causal-matrix.md).
 - **Candidate verification (operator):** `pn verify --db` PASS 6/6 — Tests 148528ms, TypeScript 13119ms, ESLint 32990ms, Build 25924ms, i18n 323ms, SQLite 45154ms; total 266038ms. `pn docs:handoff:check` PASS. HEAD at execution not independently printed; no incorrect attribution to merge or subsequent docs commits. Vercel `success` on merge; GitHub Actions functional CI not run/applicable to branch-scoped historical workflows.
@@ -107,7 +117,7 @@
 
 ---
 
-# Current integrated handoff — KAN-853/S1 (2026-10-27)
+# Previous integrated handoff — KAN-853/S1 (2026-10-27)
 
 - **Integrated:** KAN-853/S1 security dependency characterization, [PR #74](https://github.com/m415x/trail-running-workout-planner/pull/74) ordinary merge into `dev` at `b45e3e9a2d539c360be66c1272b1b64bf87533e1`; approved PR head `63f904f51210cd813c4482ed47f55c7cb37e4086`, previous integrated `dev` `dfbd0018b4b9d19f9764df054535da24bf032de0`.
 - **Scope:** three files only: `docs/security/kan-853-dependency-audit-baseline.md`, `tests/scripts/kan-853-pnpm-lockfile-baseline.test.ts`, `tests/sqlite-upgrade-contract.test.ts` (cross-platform Drizzle Kit Node CLI test invocation). No production change or package/lockfile upgrade. Jira KAN-853 Finalizada.
@@ -117,7 +127,7 @@
 
 ---
 
-# Current integrated handoff — KAN-689/T2–T4 (2026-10-21)
+# Previous integrated handoff — KAN-689/T2–T4 (2026-10-21)
 
 ## T2–T4 integrated closure — 2026-10-21
 
@@ -130,7 +140,7 @@
 
 ---
 
-# Current integrated handoff — KAN-689/T1 (2026-10-21)
+# Previous integrated handoff — KAN-689/T1 (2026-10-21)
 
 - PR #71 merged normally to dev at `3bb52c8571b10a5af227684dede133637078bbe5` (remote identity verified).
 - Operator-confirmed post-merge `pn verify --db` **PASS 6/6** at this exact local dev SHA: Tests 174905ms, TypeScript 242488ms, ESLint 65868ms, Build 128304ms, i18n 406ms, SQLite 37017ms; total 648988ms.
@@ -140,7 +150,7 @@
 
 ---
 
-# Current integrated handoff — KAN-696 Coach Planning authorization states (2026-10-21)
+# Previous integrated handoff — KAN-696 Coach Planning authorization states (2026-10-21)
 
 - **Integrated dev:** PR [#70](https://github.com/m415x/trail-running-workout-planner/pull/70), ordinary merge `b4ba97944b2a54cc9dc308c75af4cef1d4acb4ce`, feature/candidate HEAD `28e67a51f5e12a3a826e9faa8705bef4e6830f2c`. Previous integrated handoff KAN-359 remains below.
 - **Premerge gate:** operator-reported `pn verify --db` PASS 6/6 on candidate HEAD (Tests 143138ms; TypeScript 12137ms; ESLint 36952ms; Build 30225ms; i18n 359ms; SQLite 44467ms); `pn docs:handoff:check` PASS reported. **Post-merge gate on dev is pending**; do not reinterpret candidate evidence as postmerge.
@@ -151,7 +161,7 @@
 
 ---
 
-# Current integrated handoff — KAN-359 Athlete responsive typography (2026-10-20)
+# Previous integrated handoff — KAN-359 Athlete responsive typography (2026-10-20)
 
 - **Integrated dev:** [PR #69](https://github.com/m415x/trail-running-workout-planner/pull/69), ordinary merge `6dc25aa149e1523723723b23059dedbe41e8482d`, PR head `8a94d39971038eb62ac2c5c1327af54f66b24b10`. Historical divergent KAN-359 branch remains preserved. Latest integrated baseline before this story was KAN-832, preserved below.
 - **Functional premerge gate:** operator-reported `pn verify --db` PASS 6/6, functional SHA `3a13257df21009e72679212773d4fbb4fba1519a` (operator did not separately provide local HEAD at that stage). Premerge `HANDOFF DOCS: PASS` and exact local docs HEAD `8a94d39971038eb62ac2c5c1327af54f66b24b10` confirmed.
@@ -162,7 +172,7 @@
 
 ---
 
-# Current integrated handoff — KAN-832 progressive SQLite seeds (2026-10-20)
+# Previous integrated handoff — KAN-832 progressive SQLite seeds (2026-10-20)
 
 - **Integrated dev:** [PR #68](https://github.com/m415x/trail-running-workout-planner/pull/68), ordinary merge `80c9bda168561cdddc71278a83500e711f59f17d`; documentation fix `80cc99a171e89be7c39767a356178a13c514bce3` restored three rich alias references required by historical SQLite operations test.
 - **Gates:** premerge operator `pn verify --db` PASS 6/6 (detailed durations in [story handoff](kan-832.md)); initial postmerge test gate FAIL only on outdated documentation of rich aliases, corrected documentation-only; subsequent operator-reported postmerge `pn verify --db` **PASS 6/6**, Jira KAN-838 comment 13760. Operator did not provide local HEAD SHA or duration breakdown for latest PASS; do not attribute to exact locally attested HEAD.
@@ -171,7 +181,7 @@
 
 ---
 
-# Current integrated handoff — KAN-645 Athlete Plan multisemana (2026-10-19)
+# Previous integrated handoff — KAN-645 Athlete Plan multisemana (2026-10-19)
 
 - **Integrated dev baseline:** [PR #66](https://github.com/m415x/trail-running-workout-planner/pull/66), ordinary merge `fba2e11e7a3f777602c253e73a9a33ccc364eee1`; PR head `388450950004aa546df43b29443aa6e5f0900ca7`; functional candidate and pre-merge gate `0458afb6a341a05d399cb547a5fc8570605089ab`. Documentation-only follow-ups have separate SHAs.
 - **Post-merge operator gate on integrated dev:** `pn verify --db` **PASS 6/6** — Tests 133323ms, TypeScript 12189ms, ESLint 34225ms, Build 32184ms, i18n 379ms, SQLite 48243ms, total 260543ms. GitHub dev confirmed identical to merge SHA at documentation start. Local `git rev-parse HEAD` was not included with post-merge gate output; treat attribution to merge SHA as operator worktree context rather than independently confirmed local HEAD.
@@ -180,7 +190,7 @@
 
 ---
 
-# Current integrated handoff — KAN-810 regional numeric inputs (2026-10-18)
+# Previous integrated handoff — KAN-810 regional numeric inputs (2026-10-18)
 
 - **Integrated dev baseline:** [PR #64](https://github.com/m415x/trail-running-workout-planner/pull/64) ordinary merge `d127b40dd67285b5568e841934d06c4dafe3aba8`; PR head `614c3f6decbc438cd5ccc238e2b058cb11d1adb1`, functional candidate gate SHA `e32e5ffabc7c8949425972da63e2e972a2e8f326`. Documentation-only follow-ups are separate identities.
 - **Post-merge operator evidence on merge SHA:** `pn verify --db` PASS 6/6 (Tests 135460ms, TypeScript 19554ms, ESLint 32979ms, Build 32753ms, i18n 391ms, SQLite 52195ms; total 273332ms); `pn docs:handoff:check` HANDOFF DOCS: PASS.
@@ -190,7 +200,7 @@
 ---
 
 
-# Current integrated handoff — KAN-809 runner hardening (2026-10-17)
+# Previous integrated handoff — KAN-809 runner hardening (2026-10-17)
 
 - **Integrated baseline:** KAN-809 via [PR #63](https://github.com/m415x/trail-running-workout-planner/pull/63), accepted head `725eefdd4c3736cba11a1310d315d2027347be72`, ordinary merge `a29170eecd4801990220ac552278e1c10a87e005` into `dev`. B1 real reproduction and B2/B3 operator focal GREEN are recorded in [KAN-809 story handoff](kan-809.md).
 - **Candidate gate (operator):** `pn verify --db` PASS 6/6 — Tests 100214ms, TypeScript 9474ms, ESLint 31008ms, Build 47390ms, i18n 342ms, SQLite 44332ms, total 232760ms. This is a **pre-merge** result.
@@ -200,7 +210,7 @@
 
 ---
 
-# Current operational handoff — KAN-646 Athlete Profile SELF merged (2026-10-17)
+# Previous operational handoff — KAN-646 Athlete Profile SELF merged (2026-10-17)
 
 - **Integrated baseline:** KAN-646 via GitHub [PR #62](https://github.com/m415x/trail-running-workout-planner/pull/62), approved head `2ed7a557aa76f57ecbc22efae8a649851c14c943`, ordinary merge `766cff4f942104e0576c508581c0cf8fd8a1ccf1`. The merged implementation lives in `dev`. See [KAN-646 story handoff](kan-646.md) and [durable architecture](../architecture/athlete-profile-self-biometrics.md).
 - **Post-merge executable gate:** operator `pn verify --db -v` **PASS 6/6** on integrated `dev` (Tests 121027 ms; TypeScript 37019 ms; ESLint 31115 ms; Build 52635 ms; i18n 365 ms; SQLite 45260 ms; total 287421 ms).
@@ -223,7 +233,7 @@
 
 ---
 
-# Current operational handoff — KAN-792 Coach Competition Calendar reader merged (2026-10-13)
+# Previous operational handoff — KAN-792 Coach Competition Calendar reader merged (2026-10-13)
 
 ## Latest integrated delivery
 
@@ -236,7 +246,7 @@
 
 ---
 
-# Current operational handoff — KAN-688 Coach Templates authority merged (2026-10-13)
+# Previous operational handoff — KAN-688 Coach Templates authority merged (2026-10-13)
 
 ## Latest integrated delivery
 
@@ -249,7 +259,7 @@
 
 ---
 
-# Current operational handoff — KAN-778 Athlete B provisioning merged (2026-10-13)
+# Previous operational handoff — KAN-778 Athlete B provisioning merged (2026-10-13)
 
 ## Latest integrated delivery
 
@@ -262,7 +272,7 @@
 
 ---
 
-# Current operational handoff — KAN-772 H7A SQLite drift audit merged baseline (2026-10-12)
+# Previous operational handoff — KAN-772 H7A SQLite drift audit merged baseline (2026-10-12)
 
 ## Latest merged correction
 - [KAN-772](kan-772.md) merged via [PR #54](https://github.com/m415x/trail-running-workout-planner/pull/54), merge `70994015c9cd11b107b7bda134c5b23e3d9ce213`. Canonical fresh SQLite and all nine disposable lifecycle scenarios passed; physical H7A 0020–0025 drift and metadata checks now fail closed.
