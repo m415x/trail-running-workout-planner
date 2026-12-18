@@ -1,5 +1,6 @@
 import type { GpxMetricName, GpxMetricProvenanceMap } from './gpx-metric-acceptance'
 import { randomUUID } from 'node:crypto'
+import { realizedTrainingRevision } from './realized-training-revision'
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '@/db'
@@ -95,11 +96,23 @@ function correctWithinTransaction(input: ManualRealizedTrainingCorrectionInput, 
       eq(workoutLogs.id, input.workoutLogId),
       eq(workoutLogs.athleteId, input.athleteId),
       eq(workoutLogs.isDeleted, false),
+      eq(workoutLogEvidence.isDeleted, false),
     ))
     .get()
 
   if (!existing) throw new Error('realized_training_record_not_found')
   if (existing.evidence.source !== 'manual') throw new Error('imported_realized_training_requires_source_correction')
+
+  if (input.expectedRevision !== undefined) {
+    const revisions = db.select({ id: workoutLogCorrections.id }).from(workoutLogCorrections)
+      .where(eq(workoutLogCorrections.workoutLogId, existing.log.id)).all().map(row => row.id)
+    if (realizedTrainingRevision(existing, revisions) !== input.expectedRevision) throw new Error('revision_conflict')
+  }
+  // A free activity is not evidence of compliance with a planned Session.
+  if (existing.log.sessionId === null && existing.log.workoutId === null &&
+      (input.replacement.sessionId !== null || input.replacement.workoutId !== null)) {
+    throw new Error('invalid_workout_locator')
+  }
 
   const replacement: ManualRealizedTrainingCaptureInput = {
     ...input.replacement,

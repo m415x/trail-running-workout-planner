@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
+import { digestRealizedTrainingValue as digest, realizedTrainingRevision } from './realized-training-revision'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { athleteProfiles, workoutLogs } from '@/db/schema'
@@ -15,13 +16,6 @@ type Target = { kind: 'create' } | { kind: 'correct'; workoutLogId: string; expe
 type Request = { scope: Scope; operationId: string; xml: string; selected: readonly string[]; capture: ManualRealizedTrainingCaptureInput; target: Target; reason?: string | null }
 type Result = { ok: true; record: RealizedTrainingRecord } | { ok: false; reason: string }
 
-function stable(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
-  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']'
-  const obj = value as Record<string, unknown>
-  return '{' + Object.keys(obj).filter(k => obj[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(obj[k])).join(',') + '}'
-}
-const digest = (value: unknown) => createHash('sha256').update(stable(value)).digest('hex')
 
 function scopeExists(scope: Scope) {
   return !!db.select({ id: athleteProfiles.id }).from(athleteProfiles).where(and(eq(athleteProfiles.id, scope.athleteProfileId), eq(athleteProfiles.teamId, scope.teamId), eq(athleteProfiles.isDeleted, false))).get()
@@ -33,13 +27,19 @@ export function getRealizedGpxEditState(scope: Scope, id: string) {
   if (!scopeExists(scope)) return null
   const row = db.select({ log: workoutLogs, evidence: workoutLogEvidence }).from(workoutLogs)
     .innerJoin(workoutLogEvidence, eq(workoutLogEvidence.workoutLogId, workoutLogs.id))
-    .where(and(eq(workoutLogs.id, id), eq(workoutLogs.athleteId, scope.athleteProfileId), eq(workoutLogs.isDeleted, false))).get()
+    .where(and(eq(workoutLogs.id, id), eq(workoutLogs.athleteId, scope.athleteProfileId), eq(workoutLogs.isDeleted, false), eq(workoutLogEvidence.isDeleted, false))).get()
   if (!row || row.evidence.source !== 'manual') return null
   const revisions = db.select({ id: workoutLogCorrections.id }).from(workoutLogCorrections)
     .where(eq(workoutLogCorrections.workoutLogId, id)).all().map(r => r.id).sort()
   const editableInput = mapPersistenceToManualRealizedTrainingClientInput(row)
-  return editableInput ? { editableInput, revision: digest({ row, revisions }), metricProvenance: row.evidence.metricProvenance ?? {} } : null
+  return editableInput ? { editableInput, revision: realizedTrainingRevision(row, revisions), metricProvenance: row.evidence.metricProvenance ?? {} } : null
   })
+}
+
+/** Free records are addressed only by their own WorkoutLog ID, never by day or Session. */
+export function getFreeRealizedGpxEditState(scope: Scope, id: string) {
+  const edit = getRealizedGpxEditState(scope, id)
+  return edit && edit.editableInput.sessionId === null && edit.editableInput.workoutId === null ? edit : null
 }
 
 export function getRealizedGpxRevision(scope: Scope, id: string): string | null {

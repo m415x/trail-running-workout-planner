@@ -36,6 +36,9 @@
       "avgPace": "Avg. Pace",
       "avgSpeed": "Avg. Speed",
       "restMessage": "No session scheduled. Time to recover.",
+      "freeWorkout": "Free workout",
+      "logAnotherWorkout": "Log another workout",
+      "freeReadDenied": "This record is not available for editing.",
       "logged": "Workout logged",
       "guidance": {
         "talkTest": {
@@ -64,6 +67,7 @@
       "localTimeHint": "Enter the actual start in your device’s local time.",
       "invalidMetric": "Check the metrics: enter valid numbers without thousands separators or excessive decimal places.",
       "invalidPerformedAt": "Enter a valid workout date and time.",
+      "revisionConflict": "This workout changed since you opened it. Nothing was saved. Close and reopen the record to review its current state.",
       "saveFailed": "Could not save the workout. Your entries are preserved; please try again.",
       "clear": "Clear form",
       "cancel": "Cancel",

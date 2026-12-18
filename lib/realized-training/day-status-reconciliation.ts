@@ -48,3 +48,11 @@ export function hasUnplannedTrainingOnDate(
 ): boolean {
   return records.some(record => record.date === date && record.sessionId === null)
 }
+
+/** The scoped read model already excludes deleted records. Keep each free ID independent. */
+export function listFreeRealizedTrainingOnDate<T extends RealizedTrainingDayIdentity & { readonly workoutId: string | null }>(
+  records: readonly T[],
+  date: string,
+): T[] {
+  return records.filter(record => record.date === date && record.sessionId === null && record.workoutId === null)
+}

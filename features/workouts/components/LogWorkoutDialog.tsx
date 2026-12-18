@@ -14,7 +14,7 @@ import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-
 import { GPX_METRICS } from '@/lib/realized-training/gpx-dialog-selection'
 import { useLogWorkoutDialog } from '@workouts/hooks/useLogWorkoutDialog'
 
-export type LogWorkoutSaveOutcome = boolean | 'blocked_for_prior_debt' | 'economic_evidence_unavailable'
+export type LogWorkoutSaveOutcome = boolean | 'blocked_for_prior_debt' | 'economic_evidence_unavailable' | 'revision_conflict'
 
 export interface LogWorkoutDialogProps {
   isOpen?: boolean

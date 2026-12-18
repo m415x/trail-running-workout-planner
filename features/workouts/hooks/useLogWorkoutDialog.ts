@@ -93,7 +93,7 @@ export function useLogWorkoutDialog({
   const [isSaving, setIsSaving] = useState(false)
   const saving = useRef(false)
   const [performedLocal, setPerformedLocal] = useState(emptyValues.performedLocal)
-  const [saveError, setSaveError] = useState<'invalidPerformedAt' | 'invalidMetric' | 'saveFailed' | 'blockedForPriorDebt' | 'economicEvidenceUnavailable' | null>(null)
+  const [saveError, setSaveError] = useState<'invalidPerformedAt' | 'invalidMetric' | 'saveFailed' | 'blockedForPriorDebt' | 'economicEvidenceUnavailable' | 'revisionConflict' | null>(null)
 
   const [gpx, setGpx] = useState<{ file: File; analysis: Extract<GpxAnalysis, { ok: true }>; operationId: string } | null>(null)
   const [selected, setSelected] = useState<GpxMetricName[]>([])
@@ -248,6 +248,10 @@ export function useLogWorkoutDialog({
       }
       if (saved === 'economic_evidence_unavailable') {
         setSaveError('economicEvidenceUnavailable')
+        return
+      }
+      if (saved === 'revision_conflict') {
+        setSaveError('revisionConflict')
         return
       }
       onClose()

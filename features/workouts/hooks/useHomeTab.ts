@@ -20,6 +20,7 @@ import { getCurrentISODateInTimeZone } from '@/lib/date-time/current-calendar-da
 import { APPLICATION_REGIONAL_FALLBACKS, resolveApplicationRegionalContext } from '@/lib/regionalization/application-regional-context'
 import {
   hasUnplannedTrainingOnDate,
+  listFreeRealizedTrainingOnDate,
   reconcileTrainingDayStatus,
   type PlannedSessionEvidenceOutcome,
 } from '@/lib/realized-training/day-status-reconciliation'
@@ -289,6 +290,7 @@ export function useHomeTab({
   }, [athleteGroup, schedule, selectedWeekDay])
 
   const currentWorkout = currentWorkouts[0] ?? null
+  const currentFreeWorkouts = useMemo(() => listFreeRealizedTrainingOnDate(realizedTraining, selectedWeekDay?.fullDate ?? ''), [realizedTraining, selectedWeekDay?.fullDate])
 
   useEffect(() => {
     let isMounted = true
@@ -422,6 +424,7 @@ export function useHomeTab({
     selectedWeekDay,
     currentWorkout,
     currentWorkouts,
+    currentFreeWorkouts,
     elevationChartData,
     TrackData: trackData,
     isLoadingWeek,

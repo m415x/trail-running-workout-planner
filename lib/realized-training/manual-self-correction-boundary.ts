@@ -77,7 +77,8 @@ export function createManualSelfCorrectionBoundary<TRecord>(deps: {
           correctedByUserId: self.userId,
         })
         return { success: true, data }
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.message === 'revision_conflict') return { success: false, error: 'revision_conflict' }
         return { success: false, error: 'realized_training_correction_failed' }
       }
     },

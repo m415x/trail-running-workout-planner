@@ -36,6 +36,9 @@
       "avgPace": "Ritmo medio",
       "avgSpeed": "Vel. media",
       "restMessage": "Sin rutina programada. Aprovecha para recuperar.",
+      "freeWorkout": "Entrenamiento libre",
+      "logAnotherWorkout": "Registrar otro entrenamiento",
+      "freeReadDenied": "Este registro no está disponible para edición.",
       "logged": "Entrenamiento registrado",
       "guidance": {
         "talkTest": {
@@ -64,6 +67,7 @@
       "localTimeHint": "Ingresá el inicio real en la hora local de tu dispositivo.",
       "invalidMetric": "Revisá las métricas: usá números válidos, sin separadores de miles ni precisión excesiva.",
       "invalidPerformedAt": "Ingresá una fecha y hora de realización válida.",
+      "revisionConflict": "Este entrenamiento cambió desde que lo abriste. No se guardaron cambios. Cerrá y volvé a abrir el registro para revisar su estado actual.",
       "saveFailed": "No se pudo guardar el entrenamiento. Tus datos se conservaron; intentá nuevamente.",
       "clear": "Limpiar formulario",
       "cancel": "Cancelar",
