@@ -1,4 +1,8 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { previewRealizedGpx, type GpxDraft } from '@/lib/realized-training/gpx-client'
+import { toggleGpxSelection } from '@/lib/realized-training/gpx-dialog-selection'
+import type { GpxAnalysis } from '@/lib/realized-training/gpx-activity-analysis'
+import type { GpxMetricName } from '@/lib/realized-training/gpx-metric-acceptance'
 import { captureLocalInstant, captureDuration } from '@/lib/realized-training/manual-capture-fields'
 import { withValidatedRealizedTrainingMetrics } from '@/lib/numeric/realized-training-save-boundary'
 import type {
@@ -91,6 +95,35 @@ export function useLogWorkoutDialog({
   const [performedLocal, setPerformedLocal] = useState(emptyValues.performedLocal)
   const [saveError, setSaveError] = useState<'invalidPerformedAt' | 'invalidMetric' | 'saveFailed' | 'blockedForPriorDebt' | 'economicEvidenceUnavailable' | null>(null)
 
+  const [gpx, setGpx] = useState<{ file: File; analysis: Extract<GpxAnalysis, { ok: true }>; operationId: string } | null>(null)
+  const [selected, setSelected] = useState<GpxMetricName[]>([])
+  const [gpxBusy, setGpxBusy] = useState(false)
+  const [gpxError, setGpxError] = useState(false)
+  const previewSequence = useRef(0)
+  const clearGpx = useCallback(() => {
+    previewSequence.current++
+    setGpx(null)
+    setSelected([])
+    setGpxBusy(false)
+    setGpxError(false)
+  }, [])
+  const loadGpx = async (file: File | undefined) => {
+    clearGpx()
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.gpx') || file.size > 10 * 1024 * 1024) { setGpxError(true); return }
+    const sequence = previewSequence.current
+    setGpxBusy(true)
+    try {
+      const response = await previewRealizedGpx(file)
+      if (sequence !== previewSequence.current) return
+      if (!response.success) { setGpxError(true); return }
+      setGpx({ file, analysis: response.data, operationId: crypto.randomUUID() })
+    } catch { if (sequence === previewSequence.current) setGpxError(true) }
+    finally { if (sequence === previewSequence.current) setGpxBusy(false) }
+  }
+  const selectGpx = (name: GpxMetricName, checked: boolean) => {
+    if (gpx) setSelected(current => toggleGpxSelection(current, name, gpx.analysis.metrics[name], checked))
+  }
   const applyValues = useCallback((input: ManualRealizedTrainingClientInput | null | undefined) => {
     const values = valuesFromInput(input)
     setPerformedLocal(values.performedLocal)
@@ -110,7 +143,10 @@ export function useLogWorkoutDialog({
     if (isOpen) applyValues(initialInput)
   }, [applyValues, initialInput, isOpen])
 
+  useEffect(() => { clearGpx() }, [isOpen, initialInput, clearGpx])
+
   const resetForm = useCallback(() => {
+    clearGpx()
     setPerformedLocal('')
     setSaveError(null)
     setDistance('')
@@ -122,7 +158,7 @@ export function useLogWorkoutDialog({
     setPeakHr('')
     setAssessment({ feeling: null, rpe: null })
     setAthleteNotes('')
-  }, [])
+  }, [clearGpx])
 
   const handleTimeSecChange = (value: string) => {
     if (value === '') {
@@ -156,7 +192,7 @@ export function useLogWorkoutDialog({
   }
 
   const handleSave = async () => {
-    if (!dateStr || !onSave || saving.current) return
+    if (!dateStr || !onSave || saving.current || gpxBusy) return
     const performedAt = captureLocalInstant(performedLocal)
     if (!performedAt) {
       setSaveError('invalidPerformedAt')
@@ -165,8 +201,13 @@ export function useLogWorkoutDialog({
 
     setSaveError(null)
     try {
+      const draft: GpxDraft | undefined = gpx && selected.length ? { file: gpx.file, selected, operationId: gpx.operationId } : undefined
       const saveResult = await withValidatedRealizedTrainingMetrics(
-        { distance: distance, gain: gain, avgHr: avgHr, peakHr },
+        { distance: distance, gain: gain, avgHr: avgHr, peakHr,
+          ...(selected.includes('distanceKm') || (initialInput?.metrics.distanceKm.state === 'known' && distance === String(initialInput.metrics.distanceKm.value)) ? { distance: '' } : {}),
+          ...(selected.includes('elevationGainM') ? { gain: '' } : {}),
+          ...(selected.includes('avgHrBpm') || selected.includes('peakHrBpm') ? { avgHr: selected.includes('avgHrBpm') ? '' : avgHr, peakHr: selected.includes('peakHrBpm') ? '' : peakHr } : {}),
+        },
         async metrics => {
           const payload: ManualRealizedTrainingClientInput = {
             sessionId: workout?.id?.toString() ?? initialInput?.sessionId ?? null,
@@ -176,7 +217,8 @@ export function useLogWorkoutDialog({
             status: initialInput?.status ?? 'completed',
             metrics: {
               ...metrics,
-              durationMin: captureDuration(timeHr, timeMin, timeSec),
+              ...(initialInput?.metrics.distanceKm.state === 'known' && distance === String(initialInput.metrics.distanceKm.value) ? { distanceKm: initialInput.metrics.distanceKm } : {}),
+              durationMin: initialInput && timeHr === durationInputs(initialInput.metrics.durationMin).timeHr && timeMin === durationInputs(initialInput.metrics.durationMin).timeMin && timeSec === durationInputs(initialInput.metrics.durationMin).timeSec ? initialInput.metrics.durationMin : captureDuration(timeHr, timeMin, timeSec),
               rpe: assessment.rpe === null || assessment.rpe === undefined
                 ? { state: 'unknown' }
                 : { state: 'known', value: assessment.rpe },
@@ -187,7 +229,7 @@ export function useLogWorkoutDialog({
 
           saving.current = true
           setIsSaving(true)
-          return await onSave(payload)
+          return draft ? await onSave(payload, draft) : await onSave(payload)
         },
       )
 
@@ -243,5 +285,6 @@ export function useLogWorkoutDialog({
     setPerformedLocal,
     saveError,
     resetForm,
+    gpx, selected, gpxBusy, gpxError, loadGpx, selectGpx, clearGpx,
   }
 }

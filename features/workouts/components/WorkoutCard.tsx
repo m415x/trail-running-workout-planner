@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCircleIcon, CoffeeIcon, PlusCircleIcon } from '@phosphor-icons/react'
 import type { ManualRealizedTrainingClientInput, RealizedTrainingRecord, WorkoutCardProps } from '@/types'
+import { saveRealizedGpx, type GpxDraft } from '@/lib/realized-training/gpx-client'
 import { createManualRealizedTrainingAction } from '@/app/actions/realized-training-actions'
 import { getCurrentISODateInTimeZone } from '@/lib/date-time/current-calendar-date'
 import { APPLICATION_REGIONAL_FALLBACKS } from '@/lib/regionalization/application-regional-context'
@@ -49,6 +50,7 @@ export function BaseWorkoutCard({
     captureUiState,
     canEditLoggedWorkout,
     editableCaptureInput,
+    metricProvenance,
     stats,
     zoneInfo,
     bpmRange,
@@ -144,6 +146,7 @@ export function BaseWorkoutCard({
         workout={workout}
         dateStr={date}
         initialInput={editableCaptureInput}
+        metricProvenance={metricProvenance}
         onSave={handleSaveSession}
       />
     </>
@@ -180,8 +183,8 @@ export function RestCard({ date, onRealizedTrainingSaved }: RestCardProps = {}) 
   const today = getCurrentISODateInTimeZone(APPLICATION_REGIONAL_FALLBACKS.timeZone)
   const isFuture = Boolean(date && date > today)
 
-  const handleSaveFreeWorkout = async (input: ManualRealizedTrainingClientInput) => {
-    const result = await createManualRealizedTrainingAction({
+  const handleSaveFreeWorkout = async (input: ManualRealizedTrainingClientInput, gpx?: GpxDraft) => {
+    const result = gpx ? await saveRealizedGpx(gpx, { capture: { ...input, sessionId: null, workoutId: null }, target: { kind: 'create' } }) : await createManualRealizedTrainingAction({
       ...input,
       sessionId: null,
       workoutId: null,

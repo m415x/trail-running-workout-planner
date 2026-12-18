@@ -201,6 +201,29 @@
       "loading": "Comprobando el registro de entrenamiento…",
       "denied": "No tenés permiso para registrar esta sesión.",
       "error": "No se pudo comprobar el estado del entrenamiento."
+    },
+    "gpx": {
+      "title": "Archivo GPX de actividad",
+      "hint": "Elegí un GPX de hasta 10 MiB. No se guarda el archivo ni su recorrido.",
+      "loading": "Analizando actividad…",
+      "error": "No se pudo analizar el GPX o no tenés autorización.",
+      "select": "Seleccioná las métricas que reemplazarán los valores manuales al guardar.",
+      "partial": "Cobertura parcial",
+      "elevationWarning": "Desnivel estimado sin suavizado: el ruido de altitud puede sobreestimarlo.",
+      "remove": "Quitar GPX",
+      "source": "Derivado de GPX",
+      "metrics": {
+        "distanceKm": "Distancia (km)",
+        "durationMin": "Duración (min)",
+        "elevationGainM": "Desnivel (+m)",
+        "avgHrBpm": "FC media (ppm)",
+        "peakHrBpm": "FC máxima observada (ppm)"
+      },
+      "states": {
+        "missing": "No registrada",
+        "invalid": "Inválida",
+        "insufficient": "Datos insuficientes"
+      }
     }
   }
 }

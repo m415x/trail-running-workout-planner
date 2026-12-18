@@ -201,6 +201,29 @@
       "loading": "Checking training log status…",
       "denied": "You do not have permission to log this session.",
       "error": "Could not check training log status."
+    },
+    "gpx": {
+      "title": "Activity GPX file",
+      "hint": "Choose a GPX up to 10 MiB. Neither the file nor its route is stored.",
+      "loading": "Analyzing activity…",
+      "error": "Could not analyze GPX or access is denied.",
+      "select": "Select the metrics that will replace manual values on save.",
+      "partial": "Partial coverage",
+      "elevationWarning": "Unsmoothened elevation estimate: altitude noise may overestimate gain.",
+      "remove": "Remove GPX",
+      "source": "GPX derived",
+      "metrics": {
+        "distanceKm": "Distance (km)",
+        "durationMin": "Duration (min)",
+        "elevationGainM": "Elevation gain (m)",
+        "avgHrBpm": "Average HR (bpm)",
+        "peakHrBpm": "Observed peak HR (bpm)"
+      },
+      "states": {
+        "missing": "Not recorded",
+        "invalid": "Invalid",
+        "insufficient": "Insufficient data"
+      }
     }
   }
 }

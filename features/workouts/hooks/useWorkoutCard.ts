@@ -15,6 +15,8 @@ import {
   createManualRealizedTrainingAction,
   getManualRealizedSessionStateAction,
 } from '@/app/actions/realized-training-actions'
+import { saveRealizedGpx, type GpxDraft } from '@/lib/realized-training/gpx-client'
+import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-acceptance'
 import { TRAINING_LOCATIONS, DEFAULT_FALLBACK_LOCATION } from '@/data/data'
 import { HR_ZONES } from '@/lib/constants'
 import { HrZoneConfig } from '@/lib/constants'
@@ -40,6 +42,8 @@ interface DurableCaptureState {
   readonly captured: boolean
   readonly workoutLogId: string | null
   readonly editableInput: ManualRealizedTrainingClientInput | null
+  readonly revision?: string | null
+  readonly metricProvenance?: GpxMetricProvenanceMap
 }
 
 export function useWorkoutCard({
@@ -81,6 +85,8 @@ export function useWorkoutCard({
           captured: result.captured,
           workoutLogId: result.workoutLogId,
           editableInput: result.editableInput,
+          revision: result.revision,
+          metricProvenance: result.metricProvenance,
         })
       }
     }).catch(() => {
@@ -175,11 +181,30 @@ export function useWorkoutCard({
     [timeDisplay, paceDisplay, speedDisplay, t],
   )
 
-  const openLogDialog = () => setIsLogOpen(true)
+  const openLogDialog = async () => {
+    const result = await getManualRealizedSessionStateAction(sessionId).catch(() => null)
+    if (!result?.success) return
+    setCaptureState({ sessionId, captured: result.captured, workoutLogId: result.workoutLogId, editableInput: result.editableInput, revision: result.revision, metricProvenance: result.metricProvenance })
+    setIsLogOpen(true)
+  }
   const closeLogDialog = () => setIsLogOpen(false)
 
   /** Creates the first durable capture or appends a traced correction to it. */
-  const handleSaveSession = async (data: ManualRealizedTrainingClientInput) => {
+  const handleSaveSession = async (data: ManualRealizedTrainingClientInput, gpx?: GpxDraft) => {
+    if (gpx) {
+      const target = captureState?.captured ? (captureState.workoutLogId && captureState.revision ? { kind: 'correct' as const, workoutLogId: captureState.workoutLogId, expectedRevision: captureState.revision } : null) : { kind: 'create' as const }
+      if (!target) return false
+      const result = await saveRealizedGpx(gpx, { capture: data, target })
+      if (!result.success) {
+        if (result.error === 'blocked_for_prior_debt' || result.error === 'economic_evidence_unavailable') return result.error
+        return false
+      }
+      const restored = await getManualRealizedSessionStateAction(sessionId).catch(() => null)
+      if (restored?.success) setCaptureState({ sessionId, captured: restored.captured, workoutLogId: restored.workoutLogId, editableInput: restored.editableInput, revision: restored.revision, metricProvenance: restored.metricProvenance })
+      else setCaptureState(null)
+      onRealizedTrainingSaved?.(result.data)
+      return true
+    }
     if (captureState?.captured && captureState.workoutLogId && captureState.editableInput) {
       const result = await correctManualRealizedTrainingAction({
         workoutLogId: captureState.workoutLogId,
@@ -231,6 +256,7 @@ export function useWorkoutCard({
     captureUiState,
     canEditLoggedWorkout,
     editableCaptureInput: captureState?.editableInput ?? null,
+    metricProvenance: captureState?.metricProvenance,
     stats,
     zoneInfo,
     bpmRange,
