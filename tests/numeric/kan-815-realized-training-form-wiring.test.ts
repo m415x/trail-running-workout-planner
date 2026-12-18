@@ -21,7 +21,7 @@ test('KAN-815/A2 blocks invalid drafts and uses validated metrics for the save p
 
 test('KAN-815/A2 retains original safety guards and error presentation', () => {
   assert.match(hook, /captureLocalInstant\(performedLocal\)/)
-  assert.match(hook, /if\s*\(!dateStr\s*\|\|\s*!onSave\s*\|\|\s*saving\.current\)\s*return/)
+  assert.match(hook, /if\s*\(!dateStr\s*\|\|\s*!onSave\s*\|\|\s*saving\.current\s*\|\|\s*gpxBusy\)\s*return/)
   assert.match(dialog, /saveError/)
   assert.match(dialog, /t\(`dialog\.\$\{saveError\}`\)/)
   for (const locale of ['es', 'en']) {

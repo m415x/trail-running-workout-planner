@@ -14,8 +14,8 @@ const input: ManualRealizedTrainingCaptureInput = {
   feeling: null, athleteNotes: 'manual notes',
 }
 async function accept(selected: string[], capture = input, sourceXml = xml) {
-  const module = await import(modulePath)
-  return module.prepareGpxMetricAcceptance({ capture, xml: sourceXml, selected, operationId: 'operation-a' })
+  const gpxModule = await import(modulePath)
+  return gpxModule.prepareGpxMetricAcceptance({ capture, xml: sourceXml, selected, operationId: 'operation-a' })
 }
 
 test('KAN-893 acceptance: no selection preserves all manual fields and creates no derived provenance', async () => {

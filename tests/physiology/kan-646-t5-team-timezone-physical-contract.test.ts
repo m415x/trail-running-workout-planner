@@ -34,8 +34,11 @@ test('KAN-646 T5 regional contract: Drizzle migration journals append canonical 
   const regionalPg = pg.entries.find(entry => entry.idx === 42)
   assert.match(regionalSqlite?.tag ?? '', /^0028_/)
   assert.match(regionalPg?.tag ?? '', /^0042_/)
-  assert.equal(sqlite.entries.at(-1)?.idx, 29, 'KAN-878 appends after KAN-646 SQLite')
-  assert.equal(pg.entries.at(-1)?.idx, 43, 'KAN-878 appends after KAN-646 PostgreSQL')
+  // Historical lineage is not a permanent head freeze; later migrations append.
+  assert.equal(sqlite.entries[29]?.tag, '0029_group_session_vertical_prescription', 'KAN-878 remains directly after KAN-646 SQLite')
+  assert.equal(pg.entries[43]?.tag, '0043_group_session_vertical_prescription', 'KAN-878 remains directly after KAN-646 PostgreSQL')
+  assert.deepEqual(sqlite.entries.map(entry => entry.idx), sqlite.entries.map((_, index) => index))
+  assert.deepEqual(pg.entries.map(entry => entry.idx), pg.entries.map((_, index) => index))
   assert.match(read('drizzle/sqlite/' + regionalSqlite?.tag + '.sql'), /ALTER TABLE ["`]?teams["`]? ADD (?:COLUMN )?["`]?time_zone["`]?/i)
   assert.match(read('drizzle/supabase/' + regionalPg?.tag + '.sql'), /ALTER TABLE ["`]?teams["`]? ADD (?:COLUMN )?["`]?time_zone["`]?/i)
 })

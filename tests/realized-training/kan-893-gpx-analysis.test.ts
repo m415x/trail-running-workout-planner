@@ -6,8 +6,8 @@ import test from 'node:test'
 // missing-module error. RED must be a runtime failure, not a broken test build.
 const modulePath = '../../lib/realized-training/gpx-activity-analysis'
 async function analyze(xml: string) {
-  const module = await import(modulePath)
-  return module.analyzeRealizedGpx(xml)
+  const gpxModule = await import(modulePath)
+  return gpxModule.analyzeRealizedGpx(xml)
 }
 const fixture = readFileSync('tests/fixtures/gpx/kan-893-segments.gpx', 'utf8')
 const route = readFileSync('public/tracks/tierra-de-gigantes-2026-10k.gpx', 'utf8')

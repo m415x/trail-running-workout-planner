@@ -43,7 +43,7 @@ function fixture() {
     CREATE TABLE athlete_session_adjustments (${common},team_id TEXT NOT NULL,athlete_id TEXT NOT NULL,source_prescription_id TEXT NOT NULL);
     CREATE TABLE athlete_session_adjustment_revisions (${common},adjustment_id TEXT NOT NULL,state TEXT NOT NULL,payload TEXT NOT NULL,reason TEXT NOT NULL,changed_by_user_id TEXT,is_current INTEGER NOT NULL);
     CREATE TABLE workout_logs (${common},athlete_id TEXT NOT NULL,session_id TEXT,workout_id TEXT,date TEXT NOT NULL,status TEXT NOT NULL,distance_km REAL NOT NULL DEFAULT 0,duration_min REAL NOT NULL DEFAULT 0,elevation_gain INTEGER NOT NULL DEFAULT 0,avg_hr INTEGER, peak_hr INTEGER,feeling TEXT,rpe INTEGER,athlete_notes TEXT,performed_at TEXT,logged_at TEXT NOT NULL);
-    CREATE TABLE workout_log_evidence (${common},workout_log_id TEXT NOT NULL,source TEXT NOT NULL,source_activity_id TEXT,known_metric_fields TEXT NOT NULL);
+    CREATE TABLE workout_log_evidence (${common},workout_log_id TEXT NOT NULL,source TEXT NOT NULL,source_activity_id TEXT,known_metric_fields TEXT NOT NULL,metric_provenance TEXT);
     INSERT INTO athlete_profiles(id,team_id,group_id) VALUES ('a','team-a','group-a'),('other','team-a','group-a'),('foreign','team-b','group-b');
     INSERT INTO athlete_groups(id,team_id) VALUES ('group-a','team-a'),('group-b','team-b');
     INSERT INTO group_training_plans(id,group_id,planning_cohort_id) VALUES ('base','group-a',NULL),('variant','group-a','cohort-a'),('foreign-plan','group-b',NULL);
