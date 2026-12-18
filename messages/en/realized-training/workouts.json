@@ -36,6 +36,9 @@
       "avgPace": "Avg. Pace",
       "avgSpeed": "Avg. Speed",
       "restMessage": "No session scheduled. Time to recover.",
+      "freeWorkout": "Free workout",
+      "logAnotherWorkout": "Log another workout",
+      "freeReadDenied": "This record is not available for editing.",
       "logged": "Workout logged",
       "guidance": {
         "talkTest": {
@@ -64,6 +67,7 @@
       "localTimeHint": "Enter the actual start in your device’s local time.",
       "invalidMetric": "Check the metrics: enter valid numbers without thousands separators or excessive decimal places.",
       "invalidPerformedAt": "Enter a valid workout date and time.",
+      "revisionConflict": "This workout changed since you opened it. Nothing was saved. Close and reopen the record to review its current state.",
       "saveFailed": "Could not save the workout. Your entries are preserved; please try again.",
       "clear": "Clear form",
       "cancel": "Cancel",
@@ -72,7 +76,9 @@
       "durationMinutes": "Minutes",
       "durationSeconds": "Seconds",
       "blockedForPriorDebt": "You cannot log or correct this workout because a charge from a previous month is overdue. Your entries are preserved. Please settle it in Membership.",
-      "economicEvidenceUnavailable": "We could not temporarily verify your economic status. Nothing was saved, and your entries are preserved. Please try again later."
+      "economicEvidenceUnavailable": "We could not temporarily verify your economic status. Nothing was saved, and your entries are preserved. Please try again later.",
+      "peakHeartRate": "Observed peak HR (bpm)",
+      "peakHeartRateHint": "Optional. 1–250 bpm; not below the average HR of this activity."
     },
     "home": {
       "greeting": "Hi, {name}",
@@ -199,6 +205,29 @@
       "loading": "Checking training log status…",
       "denied": "You do not have permission to log this session.",
       "error": "Could not check training log status."
+    },
+    "gpx": {
+      "title": "Activity GPX file",
+      "hint": "Choose a GPX up to 10 MiB. Neither the file nor its route is stored.",
+      "loading": "Analyzing activity…",
+      "error": "Could not analyze GPX or access is denied.",
+      "select": "Select the metrics that will replace manual values on save.",
+      "partial": "Partial coverage",
+      "elevationWarning": "Unsmoothened elevation estimate: altitude noise may overestimate gain.",
+      "remove": "Remove GPX",
+      "source": "GPX derived",
+      "metrics": {
+        "distanceKm": "Distance (km)",
+        "durationMin": "Duration (min)",
+        "elevationGainM": "Elevation gain (m)",
+        "avgHrBpm": "Average HR (bpm)",
+        "peakHrBpm": "Observed peak HR (bpm)"
+      },
+      "states": {
+        "missing": "Not recorded",
+        "invalid": "Invalid",
+        "insufficient": "Insufficient data"
+      }
     }
   }
 }

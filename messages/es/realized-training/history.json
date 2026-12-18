@@ -49,7 +49,8 @@
       "avgHrBpm": "FC media",
       "rpe": "RPE",
       "feeling": "sensación",
-      "athleteNotes": "notas"
+      "athleteNotes": "notas",
+      "peakHrBpm": "FC máxima observada"
     },
     "unknownReasons": {
       "not_recorded": "no registrado",
@@ -60,6 +61,7 @@
       "hours": "h",
       "minutes": "min",
       "seconds": "seg"
-    }
+    },
+    "peakHeartRate": "FC máxima observada"
   }
 }

@@ -11,6 +11,7 @@ import {
   sessions,
   workoutLogs,
 } from '@/db/schema'
+import { getFreeRealizedGpxEditState, getRealizedGpxEditState } from '@/lib/realized-training/gpx-acceptance-repository'
 import { workoutLogEvidence } from '@/db/readiness-schema'
 import { getAthleteById } from '@/app/actions/athlete-actions'
 import { getAthletePlanningResolutionOnDate } from '@/app/actions/planning-cohort-actions'
@@ -30,13 +31,13 @@ import {
 import {
   createManualRealizedTrainingRecord,
   listRealizedTrainingRecordsForAthlete,
+  listRealizedMetricProvenance,
   listRealizedTrainingRecordsForAthleteInDateRange,
 } from '@/lib/realized-training/realized-training-repository'
 import {
   hasUnplannedTrainingOnDate,
   reconcileTrainingDayStatus,
 } from '@/lib/realized-training/day-status-reconciliation'
-import { mapPersistenceToManualRealizedTrainingClientInput } from '@/lib/realized-training/persistence-mapping'
 import { readEffectivePlanRealComparison } from '@/lib/realized-training/effective-plan-real-reader'
 import type { ManualRealizedTrainingClientInput } from '@/types/training/realized-training-capture.types'
 import type { ManualRealizedTrainingCorrectionClientInput } from '@/types/training/realized-training-correction.types'
@@ -81,17 +82,41 @@ export async function getManualRealizedSessionStateAction(sessionId: string) {
       captured: false,
       workoutLogId: null,
       editableInput: null,
+      revision: null,
+      metricProvenance: {},
     }
   }
 
+  const self = await createH5aSelfNextServerContext().resolve(access, { at: new Date().toISOString(), capability: 'workout_log.self.manage' })
+  if (self.status !== 'resolved' || self.userId !== access.userId || self.athleteProfileId !== effective.athleteProfileId) return { success: false as const, status: 'denied' as const }
+  const edit = getRealizedGpxEditState(self, row.log.id)
   return {
     success: true as const,
     captured: true,
     workoutLogId: row.log.id,
-    editableInput: mapPersistenceToManualRealizedTrainingClientInput({
-      log: row.log,
-      evidence: row.evidence,
-    }),
+    editableInput: edit?.editableInput ?? null,
+    revision: edit?.revision ?? null,
+    metricProvenance: edit?.metricProvenance ?? {},
+  }
+}
+
+/** SELF-owned exact-ID edit state for a free WorkoutLog. No Session locator. */
+export async function getManualFreeRealizedStateAction(workoutLogId: string) {
+  try {
+    const supabase = await createSupabaseServerClient()
+    const access = await requireAuthenticatedEptAction({
+      readAccess: () => readEptSessionAccessState(supabase.auth, createExternalIdentityLookup()),
+    })
+    if (access.status !== 'authenticated') return { success: false as const, status: 'denied' as const }
+    const self = await createH5aSelfNextServerContext().resolve(access, {
+      at: new Date().toISOString(), capability: 'workout_log.self.manage',
+    })
+    if (self.status !== 'resolved' || self.userId !== access.userId) return { success: false as const, status: 'denied' as const }
+    const edit = getFreeRealizedGpxEditState(self, workoutLogId)
+    if (!edit) return { success: false as const, status: 'denied' as const }
+    return { success: true as const, data: edit }
+  } catch {
+    return { success: false as const, status: 'error' as const }
   }
 }
 
@@ -280,6 +305,7 @@ export async function getRealizedTrainingHistoryForAthleteAction(athleteId: stri
   return {
     success: true as const,
     data: listRealizedTrainingRecordsForAthlete(athlete.id, athlete.teamId),
+    metricProvenanceByWorkoutLogId: listRealizedMetricProvenance(athlete.id, athlete.teamId),
   }
 }
 
@@ -344,7 +370,12 @@ export async function correctManualRealizedTrainingAction(
     resolveEffectiveSession: (authenticated, sessionId, at) =>
       effectiveSession.resolve(authenticated, { sessionId, at }),
     evaluateEconomicAccess: evaluateH6SelfDebtFromPersistence,
-    persist: (correction) => correctManualRealizedTrainingRecord(correction),
+    persist: (correction) => {
+      // The free-record editor must submit the revision it opened. Legacy
+      // linked-session callers keep their existing correction contract.
+      if (correction.replacement.sessionId === null && !correction.expectedRevision) throw new Error('revision_conflict')
+      return correctManualRealizedTrainingRecord(correction)
+    },
   })
 
   return boundary.correct(access, input, new Date().toISOString())

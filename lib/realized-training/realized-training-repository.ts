@@ -1,3 +1,4 @@
+import type { GpxMetricProvenanceMap } from './gpx-metric-acceptance'
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, gte, lte, inArray, or, sql } from 'drizzle-orm'
 
@@ -172,6 +173,7 @@ export function listRealizedTrainingRecordsForAthleteInDateRange(
  */
 export function createManualRealizedTrainingRecord(
   input: ManualRealizedTrainingCaptureInput,
+  metricProvenance?: GpxMetricProvenanceMap,
 ): RealizedTrainingRecord {
   const validation = validateManualRealizedTrainingCapture(input)
   if (!validation.ok) throw new InvalidRealizedTrainingCaptureError(validation.issues)
@@ -196,6 +198,7 @@ export function createManualRealizedTrainingRecord(
     tx.insert(workoutLogEvidence)
       .values({
         ...rows.evidence,
+        ...(metricProvenance ? { metricProvenance } : {}),
         knownMetricFields: [...rows.evidence.knownMetricFields],
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -233,4 +236,15 @@ export function listRelatedRealizedTrainingRecords(
       eq(workoutLogs.isDeleted, false), eq(athleteProfiles.isDeleted, false), or(...predicates)))
     .orderBy(desc(workoutLogs.date), desc(workoutLogs.loggedAt))
     .all().map(normalizePersistenceRow)
+}
+
+/** Factual display only; separate from H12 and never expose private receipt digests. */
+export function listRealizedMetricProvenance(athleteId: string, teamId: string): Record<string, GpxMetricProvenanceMap> {
+  const rows = db.select({ id: workoutLogs.id, provenance: workoutLogEvidence.metricProvenance })
+    .from(workoutLogs)
+    .innerJoin(athleteProfiles, eq(workoutLogs.athleteId, athleteProfiles.id))
+    .innerJoin(workoutLogEvidence, eq(workoutLogEvidence.workoutLogId, workoutLogs.id))
+    .where(and(eq(workoutLogs.athleteId, athleteId), eq(athleteProfiles.teamId, teamId), eq(athleteProfiles.isDeleted, false), eq(workoutLogs.isDeleted, false), eq(workoutLogEvidence.isDeleted, false), eq(workoutLogEvidence.source, 'manual')))
+    .all()
+  return Object.fromEntries(rows.filter(row => row.provenance && Object.keys(row.provenance).length).map(row => [row.id, row.provenance!]))
 }

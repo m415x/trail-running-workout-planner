@@ -800,6 +800,7 @@ export const workoutLogs = pgTable('workout_logs', {
   durationMin: doublePrecision('duration_min').notNull().default(0),
   elevationGain: integer('elevation_gain').notNull().default(0),
   avgHr: integer('avg_hr'),
+  peakHr: integer('peak_hr'),
 
   // Feedback del atleta
   feeling: text('feeling'),

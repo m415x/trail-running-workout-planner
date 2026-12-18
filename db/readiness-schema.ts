@@ -2,6 +2,7 @@ import { index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 import { athleteProfiles, baseColumns, teams, users, workoutLogs } from '@/db/schema'
 import { competitionEntries } from '@/db/competition-entry-schema'
+import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-acceptance'
 import type {
   ReadinessAssessment,
   ReadinessCoachDecision,
@@ -26,6 +27,7 @@ export const workoutLogEvidence = sqliteTable(
       .references(() => workoutLogs.id, { onDelete: 'cascade' }),
     source: text('source').$type<RealizedTrainingSource>().notNull().default('manual'),
     sourceActivityId: text('source_activity_id'),
+    metricProvenance: text('metric_provenance', { mode: 'json' }).$type<GpxMetricProvenanceMap>(),
     knownMetricFields: text('known_metric_fields', { mode: 'json' })
       .$type<RealizedMetricName[]>()
       .notNull(),
@@ -111,3 +113,17 @@ export const readinessReviews = sqliteTable(
     index('readiness_reviews_evaluation_date_idx').on(table.readinessEvaluationId, table.reviewedAt),
   ],
 )
+
+/** Private operation receipt; not an imported activity identity. */
+export const workoutLogGpxAcceptances = sqliteTable('workout_log_gpx_acceptances', {
+  id: text('id').primaryKey(),
+  teamId: text('team_id').notNull().references(() => teams.id, { onDelete: 'restrict' }),
+  athleteId: text('athlete_id').notNull().references(() => athleteProfiles.id, { onDelete: 'restrict' }),
+  actorUserId: text('actor_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  operationId: text('operation_id').notNull(),
+  workoutLogId: text('workout_log_id').notNull().references(() => workoutLogs.id, { onDelete: 'restrict' }),
+  requestDigest: text('request_digest').notNull(),
+  fileDigest: text('file_digest').notNull(),
+  resultSnapshot: text('result_snapshot', { mode: 'json' }).$type<import('@/types/training/readiness.types').RealizedTrainingRecord>().notNull(),
+  createdAt: text('created_at').notNull(),
+}, table => [uniqueIndex('workout_log_gpx_acceptance_operation_unique').on(table.teamId, table.athleteId, table.actorUserId, table.operationId)])

@@ -186,6 +186,7 @@ export default async function AthleteTrainingPage({ params, searchParams }: Athl
         <CardContent>
           <RealizedTrainingHistory
             records={historyResult.data}
+            metricProvenanceByWorkoutLogId={historyResult.metricProvenanceByWorkoutLogId}
             correctionsByWorkoutLogId={correctionsByWorkoutLogId}
             locale={locale}
           />

@@ -1,3 +1,4 @@
+import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-acceptance'
 import type {
   ManualRealizedTrainingClientInput,
   ManualRealizedTrainingStatus,
@@ -11,6 +12,7 @@ export interface RealizedTrainingCorrectionSnapshot {
   readonly date: string
   readonly performedAt: string | null
   readonly status: ManualRealizedTrainingStatus
+  readonly metricProvenance?: GpxMetricProvenanceMap
   readonly metrics: RealizedTrainingCaptureMetrics
   readonly feeling: string | null
   readonly athleteNotes: string | null
@@ -36,6 +38,8 @@ export interface ManualRealizedTrainingCorrectionInput {
   readonly correctedByUserId: string
   readonly athleteId: string
   readonly reason: string | null
+  /** Revision captured when the editor opened; checked in the write transaction. */
+  readonly expectedRevision?: string
   readonly replacement: ManualRealizedTrainingClientInput
 }
 

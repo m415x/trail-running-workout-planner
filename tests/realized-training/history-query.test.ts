@@ -21,6 +21,8 @@ it('lists realized evidence only when athlete and team scopes both match', async
   try {
     sqlite.exec(readFileSync('drizzle/sqlite/0000_baseline.sql', 'utf8'))
     migrateRealizedTrainingTimingSqlite(sqlite)
+    sqlite.exec(readFileSync('drizzle/sqlite/0030_workout_log_observed_peak_hr.sql', 'utf8'))
+    sqlite.exec(readFileSync('drizzle/sqlite/0031_regular_lake.sql', 'utf8'))
     sqlite.exec(`
       INSERT INTO teams (id,created_at,updated_at,name) VALUES
         ('t1','now','now','Team One'),

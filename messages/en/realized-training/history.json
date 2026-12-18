@@ -49,7 +49,8 @@
       "avgHrBpm": "avg HR",
       "rpe": "RPE",
       "feeling": "feeling",
-      "athleteNotes": "notes"
+      "athleteNotes": "notes",
+      "peakHrBpm": "Observed peak HR"
     },
     "unknownReasons": {
       "not_recorded": "not recorded",
@@ -60,6 +61,7 @@
       "hours": "hr",
       "minutes": "min",
       "seconds": "sec"
-    }
+    },
+    "peakHeartRate": "Observed peak HR"
   }
 }

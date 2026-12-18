@@ -48,6 +48,10 @@ function metric(
   }
 }
 
+function historicalMetrics(metrics: RealizedTrainingRecord['metrics']) {
+  return [metrics.distanceKm, metrics.durationMin, metrics.elevationGainM, metrics.avgHrBpm, metrics.rpe]
+}
+
 function qualityFor(
   status: RawRealizedTrainingRecord['status'],
   metrics: RealizedTrainingRecord['metrics'],
@@ -55,11 +59,18 @@ function qualityFor(
   if (status === 'missed') return 'explicit_missed'
   if (!PERFORMED_STATUSES.has(status as 'completed' | 'partial')) return 'non_exposure'
 
-  const values = Object.values(metrics)
+  const values = historicalMetrics(metrics)
   const knownCount = values.filter(({ state }) => state === 'known').length
   if (knownCount === 0) return 'ambiguous'
   if (knownCount === values.length) return 'usable'
   return 'partial'
+}
+
+function observedPeak(raw: RawRealizedTrainingRecord, fields: ReadonlySet<RealizedMetricName> | null): RealizedMetric {
+  const value = raw.peakHrBpm
+  if (!fields?.has('peakHrBpm') || value == null) return { state: 'unknown', reason: 'not_recorded' }
+  if (!Number.isInteger(value) || value < 1 || value > 250) return { state: 'unknown', reason: 'invalid_value' }
+  return { state: 'known', value }
 }
 
 export function normalizeRealizedTrainingRecord(
@@ -75,6 +86,7 @@ export function normalizeRealizedTrainingRecord(
     elevationGainM: metric('elevationGainM', raw.elevationGainM, knownFields),
     avgHrBpm: metric('avgHrBpm', raw.avgHrBpm, knownFields),
     rpe: metric('rpe', raw.rpe, knownFields),
+    peakHrBpm: observedPeak(raw, knownFields),
   } as const
 
   const limitations: string[] = []
@@ -84,7 +96,7 @@ export function normalizeRealizedTrainingRecord(
   if (raw.sessionId === null) {
     limitations.push('no_authoritative_session_link')
   }
-  if (Object.values(metrics).some(({ state }) => state === 'unknown')) {
+  if (historicalMetrics(metrics).some(({ state }) => state === 'unknown')) {
     limitations.push('partial_metric_coverage')
   }
 

@@ -36,6 +36,9 @@
       "avgPace": "Ritmo medio",
       "avgSpeed": "Vel. media",
       "restMessage": "Sin rutina programada. Aprovecha para recuperar.",
+      "freeWorkout": "Entrenamiento libre",
+      "logAnotherWorkout": "Registrar otro entrenamiento",
+      "freeReadDenied": "Este registro no está disponible para edición.",
       "logged": "Entrenamiento registrado",
       "guidance": {
         "talkTest": {
@@ -64,6 +67,7 @@
       "localTimeHint": "Ingresá el inicio real en la hora local de tu dispositivo.",
       "invalidMetric": "Revisá las métricas: usá números válidos, sin separadores de miles ni precisión excesiva.",
       "invalidPerformedAt": "Ingresá una fecha y hora de realización válida.",
+      "revisionConflict": "Este entrenamiento cambió desde que lo abriste. No se guardaron cambios. Cerrá y volvé a abrir el registro para revisar su estado actual.",
       "saveFailed": "No se pudo guardar el entrenamiento. Tus datos se conservaron; intentá nuevamente.",
       "clear": "Limpiar formulario",
       "cancel": "Cancelar",
@@ -72,7 +76,9 @@
       "durationMinutes": "Minutos",
       "durationSeconds": "Segundos",
       "blockedForPriorDebt": "No podés registrar ni corregir este entrenamiento porque tenés una cuota vencida de un mes anterior. Tus datos se conservaron. Regularizá tu situación desde Membresía.",
-      "economicEvidenceUnavailable": "No pudimos validar temporalmente tu estado económico. La operación no se realizó y tus datos se conservaron. Intentá nuevamente más tarde."
+      "economicEvidenceUnavailable": "No pudimos validar temporalmente tu estado económico. La operación no se realizó y tus datos se conservaron. Intentá nuevamente más tarde.",
+      "peakHeartRate": "FC máxima observada (ppm)",
+      "peakHeartRateHint": "Opcional. De 1 a 250 ppm; no inferior a la FC media de esta actividad."
     },
     "home": {
       "greeting": "Hola, {name}",
@@ -199,6 +205,29 @@
       "loading": "Comprobando el registro de entrenamiento…",
       "denied": "No tenés permiso para registrar esta sesión.",
       "error": "No se pudo comprobar el estado del entrenamiento."
+    },
+    "gpx": {
+      "title": "Archivo GPX de actividad",
+      "hint": "Elegí un GPX de hasta 10 MiB. No se guarda el archivo ni su recorrido.",
+      "loading": "Analizando actividad…",
+      "error": "No se pudo analizar el GPX o no tenés autorización.",
+      "select": "Seleccioná las métricas que reemplazarán los valores manuales al guardar.",
+      "partial": "Cobertura parcial",
+      "elevationWarning": "Desnivel estimado sin suavizado: el ruido de altitud puede sobreestimarlo.",
+      "remove": "Quitar GPX",
+      "source": "Derivado de GPX",
+      "metrics": {
+        "distanceKm": "Distancia (km)",
+        "durationMin": "Duración (min)",
+        "elevationGainM": "Desnivel (+m)",
+        "avgHrBpm": "FC media (ppm)",
+        "peakHrBpm": "FC máxima observada (ppm)"
+      },
+      "states": {
+        "missing": "No registrada",
+        "invalid": "Inválida",
+        "insufficient": "Datos insuficientes"
+      }
     }
   }
 }

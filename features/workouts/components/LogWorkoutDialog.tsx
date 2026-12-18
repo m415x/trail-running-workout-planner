@@ -9,9 +9,12 @@ import type { ManualRealizedTrainingClientInput, WorkoutProps } from '@/types'
 import { PrimaryFilledButton, GlassOutlineButton } from '@ui/custom/buttons'
 import { SelfAssessment } from '@workouts/components/SelfAssessment'
 import { useAthleteTypography } from '@/components/layout/MobileShell'
+import type { GpxDraft } from '@/lib/realized-training/gpx-client'
+import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-acceptance'
+import { GPX_METRICS } from '@/lib/realized-training/gpx-dialog-selection'
 import { useLogWorkoutDialog } from '@workouts/hooks/useLogWorkoutDialog'
 
-export type LogWorkoutSaveOutcome = boolean | 'blocked_for_prior_debt' | 'economic_evidence_unavailable'
+export type LogWorkoutSaveOutcome = boolean | 'blocked_for_prior_debt' | 'economic_evidence_unavailable' | 'revision_conflict'
 
 export interface LogWorkoutDialogProps {
   isOpen?: boolean
@@ -19,7 +22,8 @@ export interface LogWorkoutDialogProps {
   workout?: WorkoutProps | null
   dateStr?: string
   initialInput?: ManualRealizedTrainingClientInput | null
-  onSave?: (loggedData: ManualRealizedTrainingClientInput) => Promise<LogWorkoutSaveOutcome>
+  metricProvenance?: GpxMetricProvenanceMap
+  onSave?: (loggedData: ManualRealizedTrainingClientInput, gpx?: GpxDraft) => Promise<LogWorkoutSaveOutcome>
 }
 
 export function LogWorkoutDialog({
@@ -29,6 +33,7 @@ export function LogWorkoutDialog({
   dateStr,
   initialInput,
   onSave,
+  metricProvenance,
 }: LogWorkoutDialogProps) {
   const { preference } = useAthleteTypography()
   const t = useTranslations('Workouts')
@@ -39,6 +44,7 @@ export function LogWorkoutDialog({
     timeSec,
     gain,
     avgHr,
+    peakHr,
     assessment,
     athleteNotes,
     isSaving,
@@ -48,6 +54,7 @@ export function LogWorkoutDialog({
     setTimeSec,
     setGain,
     setAvgHr,
+    setPeakHr,
     setAssessment,
     setAthleteNotes,
     handleSave,
@@ -55,6 +62,7 @@ export function LogWorkoutDialog({
     setPerformedLocal,
     saveError,
     resetForm,
+    gpx, selected, gpxBusy, gpxError, loadGpx, selectGpx, clearGpx,
   } = useLogWorkoutDialog({ isOpen, onClose, workout, dateStr, initialInput, onSave })
 
   return (
@@ -80,6 +88,29 @@ export function LogWorkoutDialog({
               <span className='text-muted-foreground'>{t('dialog.localTimeHint')}</span>
             </label>
             {saveError && <p role='alert' className='text-[length:var(--athlete-text-body-compact)] text-destructive'>{t(`dialog.${saveError}`)}</p>}
+            <section className='space-y-2 rounded-xl border p-3' aria-label={t('gpx.title')}>
+              <label className='block text-sm font-semibold' htmlFor='activityGpx'>{t('gpx.title')}</label>
+              <input id='activityGpx' type='file' accept='.gpx,application/gpx+xml' disabled={isSaving || gpxBusy}
+                onChange={event => { void loadGpx(event.target.files?.[0]); event.target.value = '' }} className='block w-full text-sm' />
+              <p className='text-xs text-muted-foreground'>{t('gpx.hint')}</p>
+              {gpxBusy && <p role='status'>{t('gpx.loading')}</p>}
+              {gpxError && <p role='alert' className='text-destructive'>{t('gpx.error')}</p>}
+              {gpx && <>
+                <p className='text-xs'>{t('gpx.select')}</p>
+                {GPX_METRICS.map(name => {
+                  const candidate = gpx.analysis.metrics[name]
+                  return <label key={name} className='flex items-start gap-2 text-sm'>
+                    <input type='checkbox' checked={selected.includes(name)} disabled={isSaving || candidate.state !== 'available'} onChange={event => selectGpx(name, event.target.checked)} />
+                    <span>{t('gpx.metrics.' + name)}: {candidate.state === 'available' ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(candidate.value) + (candidate.coverage === 'partial' ? ' · ' + t('gpx.partial') : '') : t('gpx.states.' + candidate.state)}</span>
+                  </label>
+                })}
+                <p className='text-xs text-muted-foreground'>{t('gpx.elevationWarning')}</p>
+                <button type='button' disabled={isSaving} onClick={clearGpx} className='text-sm underline'>{t('gpx.remove')}</button>
+              </>}
+              {metricProvenance && GPX_METRICS.some(name => metricProvenance[name]) && <div className='text-xs text-muted-foreground'>
+                {GPX_METRICS.filter(name => metricProvenance[name]).map(name => <p key={name}>{t('gpx.metrics.' + name)}: {t('gpx.source')} · {metricProvenance[name]?.algorithmVersion}{metricProvenance[name]?.coverage === 'partial' ? ' · ' + t('gpx.partial') : ''}</p>)}
+              </div>}
+            </section>
             <div className='grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2'>
               <div className='space-y-1'>
                 <label htmlFor='distance' className='text-[length:var(--athlete-text-caption)] font-sans font-semibold text-muted-foreground uppercase flex items-center gap-1'>
@@ -142,6 +173,13 @@ export function LogWorkoutDialog({
                   onChange={(e) => setAvgHr(e.target.value)}
                 />
               </div>
+              <div className='space-y-1'>
+                <label htmlFor='peakHeartRate' className='text-[length:var(--athlete-text-caption)] font-sans font-semibold text-muted-foreground uppercase flex items-center gap-1'>
+                  <HeartPulse size={11} /> {t('dialog.peakHeartRate')}
+                </label>
+                <PrimaryInput className='text-[length:var(--athlete-text-body-compact)]' id='peakHeartRate' type='text' inputMode='numeric' placeholder='—' value={peakHr} onChange={(e) => setPeakHr(e.target.value)} />
+                <p className='text-muted-foreground text-xs'>{t('dialog.peakHeartRateHint')}</p>
+              </div>
             </div>
 
             <SelfAssessment value={assessment} onChange={setAssessment} />
@@ -166,7 +204,7 @@ export function LogWorkoutDialog({
           <GlassOutlineButton onClick={onClose} className='min-w-0 w-full whitespace-normal text-center text-[length:var(--athlete-text-body-compact)]' disabled={isSaving}>
             {t('dialog.cancel')}
           </GlassOutlineButton>
-          <PrimaryFilledButton onClick={() => void handleSave()} className='min-w-0 w-full whitespace-normal text-center text-[length:var(--athlete-text-body-compact)]' disabled={isSaving}>
+          <PrimaryFilledButton onClick={() => void handleSave()} className='min-w-0 w-full whitespace-normal text-center text-[length:var(--athlete-text-body-compact)]' disabled={isSaving || gpxBusy}>
             {t('dialog.save')}
           </PrimaryFilledButton>
         </DialogFooter>

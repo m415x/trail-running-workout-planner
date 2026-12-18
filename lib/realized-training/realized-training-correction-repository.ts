@@ -1,4 +1,6 @@
+import type { GpxMetricName, GpxMetricProvenanceMap } from './gpx-metric-acceptance'
 import { randomUUID } from 'node:crypto'
+import { realizedTrainingRevision } from './realized-training-revision'
 import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '@/db'
@@ -44,8 +46,10 @@ function snapshotFromRows(
       durationMin: metric('durationMin', log.durationMin, evidence.knownMetricFields),
       elevationGainM: metric('elevationGainM', log.elevationGain, evidence.knownMetricFields),
       avgHrBpm: metric('avgHrBpm', log.avgHr, evidence.knownMetricFields),
+      peakHrBpm: metric('peakHrBpm', log.peakHr, evidence.knownMetricFields),
       rpe: metric('rpe', log.rpe, evidence.knownMetricFields),
     },
+    ...(evidence.metricProvenance ? { metricProvenance: evidence.metricProvenance } : {}),
     feeling: log.feeling,
     athleteNotes: log.athleteNotes,
   }
@@ -78,7 +82,12 @@ function resolveReplacementScope(
  */
 export function correctManualRealizedTrainingRecord(
   input: ManualRealizedTrainingCorrectionInput,
+  acceptedProvenance?: GpxMetricProvenanceMap,
 ): RealizedTrainingRecord {
+  return db.transaction(() => correctWithinTransaction(input, acceptedProvenance), { behavior: 'immediate' })
+}
+
+function correctWithinTransaction(input: ManualRealizedTrainingCorrectionInput, acceptedProvenance?: GpxMetricProvenanceMap): RealizedTrainingRecord {
   const existing = db
     .select({ log: workoutLogs, evidence: workoutLogEvidence })
     .from(workoutLogs)
@@ -87,15 +96,33 @@ export function correctManualRealizedTrainingRecord(
       eq(workoutLogs.id, input.workoutLogId),
       eq(workoutLogs.athleteId, input.athleteId),
       eq(workoutLogs.isDeleted, false),
+      eq(workoutLogEvidence.isDeleted, false),
     ))
     .get()
 
   if (!existing) throw new Error('realized_training_record_not_found')
   if (existing.evidence.source !== 'manual') throw new Error('imported_realized_training_requires_source_correction')
 
+  if (input.expectedRevision !== undefined) {
+    const revisions = db.select({ id: workoutLogCorrections.id }).from(workoutLogCorrections)
+      .where(eq(workoutLogCorrections.workoutLogId, existing.log.id)).all().map(row => row.id)
+    if (realizedTrainingRevision(existing, revisions) !== input.expectedRevision) throw new Error('revision_conflict')
+  }
+  // A free activity is not evidence of compliance with a planned Session.
+  if (existing.log.sessionId === null && existing.log.workoutId === null &&
+      (input.replacement.sessionId !== null || input.replacement.workoutId !== null)) {
+    throw new Error('invalid_workout_locator')
+  }
+
   const replacement: ManualRealizedTrainingCaptureInput = {
     ...input.replacement,
     athleteId: input.athleteId,
+    metrics: {
+      ...input.replacement.metrics,
+      peakHrBpm: input.replacement.metrics.peakHrBpm === undefined
+        ? metric('peakHrBpm', existing.log.peakHr, existing.evidence.knownMetricFields)
+        : input.replacement.metrics.peakHrBpm,
+    },
   }
   const validation = validateManualRealizedTrainingCapture(replacement)
   if (!validation.ok) throw new InvalidRealizedTrainingCaptureError(validation.issues)
@@ -108,7 +135,15 @@ export function correctManualRealizedTrainingRecord(
     loggedAt: existing.log.loggedAt,
   })
   const before = snapshotFromRows(existing.log, existing.evidence)
+  const provenance: GpxMetricProvenanceMap = { ...existing.evidence.metricProvenance }
+  for (const key of Object.keys(provenance) as GpxMetricName[]) {
+    const old = before.metrics[key]
+    const next = scopedReplacement.metrics[key]
+    if (old?.state !== 'known' || next?.state !== 'known' || old.value !== next.value) delete provenance[key]
+  }
+  Object.assign(provenance, acceptedProvenance)
   const after: RealizedTrainingCorrectionSnapshot = {
+    ...(existing.evidence.metricProvenance || acceptedProvenance ? { metricProvenance: provenance } : {}),
     sessionId: mapped.workoutLog.sessionId,
     workoutId: mapped.workoutLog.workoutId,
     date: mapped.workoutLog.date,
@@ -131,6 +166,7 @@ export function correctManualRealizedTrainingRecord(
         durationMin: mapped.workoutLog.durationMin,
         elevationGain: mapped.workoutLog.elevationGain,
         avgHr: mapped.workoutLog.avgHr,
+        peakHr: mapped.workoutLog.peakHr ?? null,
         feeling: mapped.workoutLog.feeling,
         rpe: mapped.workoutLog.rpe,
         athleteNotes: mapped.workoutLog.athleteNotes,
@@ -142,6 +178,7 @@ export function correctManualRealizedTrainingRecord(
     tx.update(workoutLogEvidence)
       .set({
         knownMetricFields: [...mapped.evidence.knownMetricFields],
+        ...(existing.evidence.metricProvenance || acceptedProvenance ? { metricProvenance: provenance } : {}),
         updatedAt: correctedAt,
       })
       .where(eq(workoutLogEvidence.id, existing.evidence.id))

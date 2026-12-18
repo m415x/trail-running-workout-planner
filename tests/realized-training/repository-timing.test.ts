@@ -19,6 +19,8 @@ it('round-trips actual timing through the durable repository and rolls back a re
   try {
     sqlite.exec(readFileSync('drizzle/sqlite/0000_baseline.sql','utf8'))
     migrateRealizedTrainingTimingSqlite(sqlite)
+    sqlite.exec(readFileSync('drizzle/sqlite/0030_workout_log_observed_peak_hr.sql', 'utf8'))
+    sqlite.exec(readFileSync('drizzle/sqlite/0031_regular_lake.sql', 'utf8'))
     sqlite.exec(`INSERT INTO teams (id,created_at,updated_at,name) VALUES ('t','now','now','Team');
       INSERT INTO users (id,created_at,updated_at,user_name,email,first_name,last_name)
         VALUES ('u','now','now','user','u@example.test','Test','User');

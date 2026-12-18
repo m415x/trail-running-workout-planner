@@ -3,7 +3,7 @@
 import { SessionWithWorkout, useHomeTab, UseHomeTabProps } from '@workouts/hooks/useHomeTab'
 import { HomeHeader } from '@workouts/components/HomeHeader'
 import { WeeklyCalendarCard } from '@workouts/components/WeeklyCalendarCard'
-import { TodayWorkoutCard, RaceCard, RestCard } from '@workouts/components/WorkoutCard'
+import { TodayWorkoutCard, RaceCard, RestCard, FreeRealizedWorkoutCard } from '@workouts/components/WorkoutCard'
 import { ElevationProfileCard } from '@workouts/components/ElevationProfileCard'
 import { RouteMapCard } from '@workouts/components/RouteMapCard'
 import { getCurrentAthletePlanningWeek } from '@/app/actions/dashboard-actions'
@@ -52,6 +52,7 @@ export function HomeTab({ initialAthlete, initialSchedule, initialRealizedTraini
     selectedWeekDay,
     currentWorkout,
     currentWorkouts,
+    currentFreeWorkouts,
     elevationChartData,
     TrackData,
     onSelectDay,
@@ -151,12 +152,17 @@ export function HomeTab({ initialAthlete, initialSchedule, initialRealizedTraini
                 />
               ))}
             </div>
-          ) : (
-            <RestCard
-              date={selectedWeekDay?.fullDate}
-              onRealizedTrainingSaved={onRealizedTrainingSaved}
-            />
-          )}
+          ) : null}
+
+          {currentFreeWorkouts.map(record => (
+            <FreeRealizedWorkoutCard key={record.id} record={record} onRealizedTrainingSaved={onRealizedTrainingSaved} />
+          ))}
+          <RestCard
+            date={selectedWeekDay?.fullDate}
+            isPlannedDay={currentWorkouts.length > 0}
+            hasFreeWorkouts={currentFreeWorkouts.length > 0}
+            onRealizedTrainingSaved={onRealizedTrainingSaved}
+          />
 
           {elevationChartData && <ElevationProfileCard {...elevationChartData} />}
 

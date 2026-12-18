@@ -766,6 +766,7 @@ export const workoutLogs = sqliteTable('workout_logs', {
   durationMin: real('duration_min').notNull().default(0),
   elevationGain: integer('elevation_gain').notNull().default(0),
   avgHr: integer('avg_hr'),
+  peakHr: integer('peak_hr'),
 
   // Feedback del atleta
   feeling: text('feeling'),

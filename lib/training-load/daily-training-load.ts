@@ -9,7 +9,7 @@ const CONFIRMED_NON_EXPOSURE_STATUSES = new Set<RealizedTrainingRecord['status']
 
 function knownMetric(
   record: RealizedTrainingRecord,
-  name: RealizedMetricName,
+  name: Extract<RealizedMetricName, 'durationMin' | 'rpe' | 'distanceKm' | 'elevationGainM'>,
 ): number | null {
   const metric = record.metrics[name]
   return metric.state === 'known' ? metric.value : null

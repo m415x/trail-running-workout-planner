@@ -1,8 +1,10 @@
+import { inspectGpxAcceptanceMigrationGuard } from './gpx-acceptance-sqlite-schema-guard'
 import { migrateAthleteProfileIdentitySqlite } from "@/db/migrations/athlete-profile-identity-sqlite"
 import { migrateCompetitionEntriesSqlite } from '@/db/migrations/competition-entries-sqlite'
 import { migrateMacrocycleTargetRaceDateSqlite } from '@/db/migrations/macrocycle-target-race-date-sqlite'
 import { migratePlanningCohortsSqlite } from '@/db/migrations/planning-cohorts-sqlite'
 import { migrateRealizedTrainingTimingSqlite } from '@/db/migrations/realized-training-timing-sqlite'
+import { inspectObservedPeakMigrationGuard } from './observed-peak-sqlite-schema-guard'
 import { inspectH7aMigrationGuard } from './h7a-metadata-drift-guard'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -387,7 +389,7 @@ if (state === 'versioned') {
   try {
     const violations = inspectH7aMigrationGuard(preflight)
     if (violations.length > 0) throw new Error(
-      'H7A migration drift: ' + violations.join('; '),
+      'SQLite migration drift: ' + violations.join('; '),
     )
   } finally {
     preflight.close()
@@ -751,6 +753,20 @@ if (state === "versioned") {
     }
   } finally {
     sqlite.close()
+  }
+}
+
+// Preserve the authoritative KAN-615 history rejection before checking
+// later migration-specific drift. Both checks precede reconciliation.
+if (state === 'versioned') {
+  const preflight = new Database(sqlitePath, { fileMustExist: true, readonly: true })
+  try {
+    const violations = inspectObservedPeakMigrationGuard(preflight)
+    if (violations.length > 0) throw new Error('SQLite observed peak migration drift: ' + violations.join('; '))
+    const gpxViolations = inspectGpxAcceptanceMigrationGuard(preflight)
+    if (gpxViolations.length > 0) throw new Error('SQLite GPX acceptance migration drift: ' + gpxViolations.join('; '))
+  } finally {
+    preflight.close()
   }
 }
 

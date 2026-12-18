@@ -16,6 +16,7 @@ export interface RealizedTrainingCaptureMetrics {
   readonly durationMin: RealizedTrainingCaptureMetric
   readonly elevationGainM: RealizedTrainingCaptureMetric
   readonly avgHrBpm: RealizedTrainingCaptureMetric
+  readonly peakHrBpm?: RealizedTrainingCaptureMetric
   readonly rpe: RealizedTrainingCaptureMetric
 }
 
@@ -53,6 +54,7 @@ export type RealizedTrainingCaptureField =
   | 'durationMin'
   | 'elevationGainM'
   | 'avgHrBpm'
+  | 'peakHrBpm'
   | 'rpe'
 
 export interface RealizedTrainingCaptureValidationIssue {

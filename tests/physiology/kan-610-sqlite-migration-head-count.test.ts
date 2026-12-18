@@ -8,7 +8,9 @@ test('KAN-732 SQLite migrator expects the full journal through current HEAD', ()
   }
   assert.ok(journal.entries.some(entry => entry.tag === '0026_session_generation_review_snapshots'), 'canonical review snapshot migration remains in history')
   assert.ok(journal.entries.some(entry => entry.tag.startsWith('0028_')), 'journal must retain KAN-646 Team regional migration')
-  assert.equal(journal.entries.at(-1)?.tag, '0029_group_session_vertical_prescription', 'current SQLite head must include KAN-878 vertical persistence')
+  assert.equal(journal.entries[29]?.tag, '0029_group_session_vertical_prescription', 'preserve KAN-878 vertical persistence')
+  assert.equal(journal.entries[30]?.tag, '0030_workout_log_observed_peak_hr', 'preserve KAN-892 observed peak migration')
+  assert.equal(journal.entries.at(-1)?.tag, '0031_regular_lake', 'current SQLite head must include KAN-893')
   const migratorTest = readFileSync('tests/athletes/kan-620-post-0016-orm-migrator.test.ts', 'utf8')
   assert.ok(
     migratorTest.includes('assert.equal(migrationCount, journal.entries.length)'),
