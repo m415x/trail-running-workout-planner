@@ -31,6 +31,7 @@ import {
 import {
   createManualRealizedTrainingRecord,
   listRealizedTrainingRecordsForAthlete,
+  listRealizedMetricProvenance,
   listRealizedTrainingRecordsForAthleteInDateRange,
 } from '@/lib/realized-training/realized-training-repository'
 import {
@@ -284,6 +285,7 @@ export async function getRealizedTrainingHistoryForAthleteAction(athleteId: stri
   return {
     success: true as const,
     data: listRealizedTrainingRecordsForAthlete(athlete.id, athlete.teamId),
+    metricProvenanceByWorkoutLogId: listRealizedMetricProvenance(athlete.id, athlete.teamId),
   }
 }
 

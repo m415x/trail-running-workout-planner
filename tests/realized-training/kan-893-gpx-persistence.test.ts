@@ -28,7 +28,7 @@ function evidence(id: string) {
 }
 
 beforeEach(() => {
-  assert.ok(process.env.NODE_TEST_CONTEXT !== undefined || process.env.SQLITE_SCENARIO_MODE === '1', 'isolated test runtime required')
+  assert.equal(db.name, ':memory:', 'this destructive fixture requires private in-memory SQLite')
   db.exec(
     'DROP TABLE IF EXISTS workout_log_gpx_acceptances; DROP TABLE IF EXISTS workout_log_corrections; DROP TABLE IF EXISTS workout_log_evidence; DROP TABLE IF EXISTS workout_logs; DROP TABLE IF EXISTS athlete_profiles; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS teams;' +
     'CREATE TABLE teams (id TEXT PRIMARY KEY); CREATE TABLE users (id TEXT PRIMARY KEY);' +
@@ -123,5 +123,39 @@ test('KAN-893 durable acceptance: failure recording receipt rolls back create an
   assert.equal(api.acceptRealizedGpx({ ...request, operationId: 'op-fail-create' }).ok, false)
   assert.deepEqual(snapshot(), before)
   assert.equal(api.acceptRealizedGpx({ ...request, operationId: 'op-fail-correct', target: { kind: 'correct', workoutLogId: id, expectedRevision: revision } }).ok, false)
+  assert.deepEqual(snapshot(), before)
+})
+
+test('KAN-893 derived distance precision survives acceptance, durable read, editing and unrelated correction; Coach provenance stays scoped', async () => {
+  const api = await import(modulePath)
+  const { getRealizedTrainingRecord, listRealizedMetricProvenance } = await import('@/lib/realized-training/realized-training-repository')
+  const { analyzeRealizedGpx } = await import('@/lib/realized-training/gpx-activity-analysis')
+  const analysis = analyzeRealizedGpx(xml)
+  assert.equal(analysis.ok, true)
+  const candidate = analysis.metrics.distanceKm
+  assert.equal(candidate.state, 'available')
+  assert.ok(Math.abs(candidate.value - 0.22238985328911748) < 1e-12)
+  const accepted = api.acceptRealizedGpx({ ...request, selected: ['distanceKm'] })
+  assert.equal(accepted.ok, true)
+  const id = accepted.record.id
+  assert.deepEqual(accepted.record.metrics.distanceKm, known(candidate.value))
+  assert.deepEqual(db.prepare('SELECT distance_km FROM workout_logs WHERE id = ?').get(id), { distance_km: candidate.value })
+  assert.deepEqual(getRealizedTrainingRecord(id)?.metrics.distanceKm, known(candidate.value))
+  const edit = api.getRealizedGpxEditState(scope, id)
+  assert.ok(edit)
+  assert.deepEqual(edit.editableInput.metrics.distanceKm, known(candidate.value))
+  const correction = api.acceptRealizedGpx({ ...request, operationId: 'precision-correction', selected: ['peakHrBpm'], capture: { ...edit.editableInput, athleteId: scope.athleteProfileId, athleteNotes: 'unrelated' }, target: { kind: 'correct', workoutLogId: id, expectedRevision: edit.revision } })
+  assert.equal(correction.ok, true)
+  assert.deepEqual(correction.record.metrics.distanceKm, known(candidate.value))
+  assert.deepEqual(getRealizedTrainingRecord(id)?.metrics.distanceKm, known(candidate.value))
+  const display = listRealizedMetricProvenance('gpx-a', 'team-a')
+  assert.equal(display[id]?.distanceKm?.operationId, 'op-a')
+  assert.equal(display[id]?.peakHrBpm?.operationId, 'precision-correction')
+  assert.deepEqual(listRealizedMetricProvenance('gpx-a', 'team-b'), {})
+  assert.deepEqual(listRealizedMetricProvenance('gpx-b', 'team-a'), {})
+  assert.doesNotMatch(JSON.stringify(display), /fileDigest|requestDigest|<trkpt/)
+  const before = snapshot()
+  const stale = api.acceptRealizedGpx({ ...request, operationId: 'stale-editor', target: { kind: 'correct', workoutLogId: id, expectedRevision: edit.revision } })
+  assert.deepEqual(stale, { ok: false, reason: 'revision_conflict' })
   assert.deepEqual(snapshot(), before)
 })

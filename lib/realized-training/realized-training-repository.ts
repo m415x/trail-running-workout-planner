@@ -237,3 +237,14 @@ export function listRelatedRealizedTrainingRecords(
     .orderBy(desc(workoutLogs.date), desc(workoutLogs.loggedAt))
     .all().map(normalizePersistenceRow)
 }
+
+/** Factual display only; separate from H12 and never expose private receipt digests. */
+export function listRealizedMetricProvenance(athleteId: string, teamId: string): Record<string, GpxMetricProvenanceMap> {
+  const rows = db.select({ id: workoutLogs.id, provenance: workoutLogEvidence.metricProvenance })
+    .from(workoutLogs)
+    .innerJoin(athleteProfiles, eq(workoutLogs.athleteId, athleteProfiles.id))
+    .innerJoin(workoutLogEvidence, eq(workoutLogEvidence.workoutLogId, workoutLogs.id))
+    .where(and(eq(workoutLogs.athleteId, athleteId), eq(athleteProfiles.teamId, teamId), eq(athleteProfiles.isDeleted, false), eq(workoutLogs.isDeleted, false), eq(workoutLogEvidence.isDeleted, false), eq(workoutLogEvidence.source, 'manual')))
+    .all()
+  return Object.fromEntries(rows.filter(row => row.provenance && Object.keys(row.provenance).length).map(row => [row.id, row.provenance!]))
+}

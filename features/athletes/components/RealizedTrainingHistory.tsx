@@ -1,3 +1,5 @@
+import type { GpxMetricProvenanceMap } from '@/lib/realized-training/gpx-metric-acceptance'
+import { GPX_METRICS } from '@/lib/realized-training/gpx-dialog-selection'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Clock3, Gauge, HeartPulse, Mountain, Route } from 'lucide-react'
@@ -15,6 +17,7 @@ import type {
 interface RealizedTrainingHistoryProps {
   records: readonly RealizedTrainingRecord[]
   correctionsByWorkoutLogId?: Readonly<Record<string, readonly RealizedTrainingCorrectionRecord[]>>
+  metricProvenanceByWorkoutLogId?: Readonly<Record<string, GpxMetricProvenanceMap>>
   locale: string
 }
 
@@ -96,16 +99,21 @@ function correctionChangedFields(correction: RealizedTrainingCorrectionRecord) {
   if (before.feeling !== after.feeling) changed.push('feeling')
   if (before.athleteNotes !== after.athleteNotes) changed.push('athleteNotes')
 
+  for (const name of GPX_METRICS) {
+    if (JSON.stringify(before.metricProvenance?.[name]) !== JSON.stringify(after.metricProvenance?.[name]) && !changed.includes(name)) changed.push(name)
+  }
   return changed
 }
 
 export function RealizedTrainingHistory({
   records,
   correctionsByWorkoutLogId = {},
+  metricProvenanceByWorkoutLogId = {},
   locale,
 }: RealizedTrainingHistoryProps) {
   const language: 'es' | 'en' = locale === 'en' ? 'en' : 'es'
   const t = useTranslations('RealizedTrainingHistory')
+  const gpx = useTranslations('Workouts.gpx')
   const regionalContext = resolveApplicationRegionalContext({ language })
 
   if (records.length === 0) {
@@ -121,6 +129,7 @@ export function RealizedTrainingHistory({
       {records.map((record) => {
         const statusLabel = t(`status.${record.status}`)
         const corrections = correctionsByWorkoutLogId[record.id] ?? []
+        const provenance = metricProvenanceByWorkoutLogId[record.id] ?? {}
 
         return (
           <article
@@ -165,6 +174,13 @@ export function RealizedTrainingHistory({
               <Metric icon={<Gauge className='size-4' />} label={t('rpe')} value={metricValue(record.metrics.rpe, '', regionalContext.presentationLocale, t)} />
             </dl>
 
+            {GPX_METRICS.some(name => provenance[name]) && <div className='mt-3 border-t pt-3 text-xs text-muted-foreground'>
+              {GPX_METRICS.map(name => {
+                const source = provenance[name]
+                return source ? <p key={name}>{gpx('metrics.' + name)}: {gpx('source')} · {source.algorithmVersion}{source.coverage === 'partial' ? ' · ' + gpx('partial') : ''}</p> : null
+              })}
+              {provenance.elevationGainM && <p>{gpx('elevationWarning')}</p>}
+            </div>}
             {(record.provenance.sourceActivityId || record.limitations.length > 0) && (
               <div className='mt-4 border-t pt-3 text-xs text-muted-foreground'>
                 {record.provenance.sourceActivityId && (

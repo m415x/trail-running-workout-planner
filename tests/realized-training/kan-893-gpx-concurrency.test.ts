@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
@@ -42,7 +42,7 @@ async function awaitMarker(workers: ReturnType<typeof launch>[], marker: string)
   }
 }
 
-test('KAN-893 independent SQLite processes serialize concurrent identical and conflicting requests', { timeout: 45000 }, async () => {
+test('KAN-893 independent SQLite processes serialize concurrent identical and conflicting requests', { timeout: 90000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'kan893-race-'))
   const path = join(dir, 'isolated.db')
   const setup = new Database(path)
@@ -91,6 +91,40 @@ test('KAN-893 independent SQLite processes serialize concurrent identical and co
       assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM ' + table).get(), { n: 2 })
     }
     assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_log_corrections').get(), { n: 0 })
+    const id = same[0].record?.id
+    assert.ok(id)
+    function readRevision() {
+      const result = spawnSync(process.execPath, [require.resolve('tsx/cli'), worker], {
+        encoding: 'utf8',
+        env: { ...process.env, SQLITE_SCENARIO_MODE: '1', SQLITE_DATABASE_PATH: path, KAN893_TEST_READ_REVISION: '1', KAN893_TEST_REQUEST: JSON.stringify({ ...request, target: { kind: 'correct', workoutLogId: id } }) },
+      })
+      assert.equal(result.status, 0, result.stderr)
+      const revision = JSON.parse(result.stdout).revision
+      assert.equal(typeof revision, 'string')
+      return revision as string
+    }
+    const openedRevision = readRevision()
+    const correction = { ...request, operationId: 'race-c', target: { kind: 'correct', workoutLogId: id, expectedRevision: openedRevision } }
+    const correctionReplay = await race(correction, correction)
+    assert.ok(correctionReplay.every(r => r.ok), JSON.stringify(correctionReplay))
+    assert.equal(correctionReplay[0].record?.id, id)
+    assert.equal(correctionReplay[1].record?.id, id)
+    assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_log_corrections').get(), { n: 1 })
+    const revision = readRevision()
+    assert.notEqual(revision, openedRevision)
+    const differentCorrection = { ...correction, target: { ...correction.target, expectedRevision: revision } }
+    const competing = await race({ ...differentCorrection, operationId: 'race-d', capture: { ...request.capture, athleteNotes: 'editor D' } }, { ...differentCorrection, operationId: 'race-e', capture: { ...request.capture, athleteNotes: 'editor E' } })
+    assert.equal(competing.filter(r => r.ok).length, 1, JSON.stringify(competing))
+    assert.equal(competing.find(r => !r.ok)?.reason, 'revision_conflict')
+    assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_logs').get(), { n: 2 })
+    assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_log_evidence').get(), { n: 2 })
+    assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_log_corrections').get(), { n: 2 })
+    assert.deepEqual(setup.prepare('SELECT count(*) AS n FROM workout_log_gpx_acceptances').get(), { n: 4 })
+    const durable = () => ['workout_logs','workout_log_evidence','workout_log_corrections','workout_log_gpx_acceptances'].map(table => setup.prepare('SELECT * FROM ' + table + ' ORDER BY id').all())
+    const before = durable()
+    const stale = await race({ ...correction, operationId: 'stale-one' }, { ...correction, operationId: 'stale-two' })
+    assert.ok(stale.every(r => !r.ok && r.reason === 'revision_conflict'))
+    assert.deepEqual(durable(), before)
   } finally {
     for (const child of children) if (child.exitCode === null) child.kill()
     setup.close()
