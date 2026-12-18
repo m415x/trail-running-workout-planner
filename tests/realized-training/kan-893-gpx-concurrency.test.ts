@@ -4,26 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import Database from 'better-sqlite3'
 
 const require = createRequire(import.meta.url)
-const worker = String.raw`
-import { acceptRealizedGpx } from './lib/realized-training/gpx-acceptance-repository'
-import { sqliteConnection } from './db'
-const request = JSON.parse(process.env.KAN893_TEST_REQUEST!)
-process.stdout.write('ready\\n')
-process.stdin.once('data', () => {
-  process.stdout.write('attempt\\n')
-  const result = acceptRealizedGpx(request)
-  process.stdout.write(JSON.stringify(result) + '\\n')
-  sqliteConnection.close()
-  process.stdin.pause()
-})
-`.replaceAll('\\\\n', '\\n')
+const worker = fileURLToPath(new URL('../fixtures/gpx/kan-893-concurrency-worker.ts', import.meta.url))
 
 function launch(databasePath: string, request: object) {
-  const child = spawn(process.execPath, ['--import', require.resolve('tsx'), '-e', worker], {
+  const child = spawn(process.execPath, [require.resolve('tsx/cli'), worker], {
     env: { ...process.env, SQLITE_SCENARIO_MODE: '1', SQLITE_DATABASE_PATH: databasePath, KAN893_TEST_REQUEST: JSON.stringify(request) },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
