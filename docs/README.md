@@ -1,8 +1,8 @@
 # Documentation index
 
-## Active non-integrated checkpoint — KAN-595 / KAN-892 I1
+## Active non-integrated checkpoint — KAN-595 / KAN-893 I2
 
-- [Observed workout peak HR — I1 handoff](handoffs/kan-595.md): functional acceptance and independent migration equivalence PASS at `93de9a63bc4be109f0aa2ae2244c748705f511e0`; documentary checker and Jira disposition pending. Not integrated; I2 not started.
+- [Observed workout peak HR and GPX-assisted capture handoff](handoffs/kan-595.md): I1 KAN-892 Finalizada; I2 KAN-893 in progress. Functional and expanded regression GREEN reported at `b38cee3659d1c83898ac7fb6e9c05cfc559e5c81`; isolated migration checks and browser acceptance pending. Not integrated.
 
 ## Latest integrated baseline — KAN-647
 
