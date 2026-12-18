@@ -218,6 +218,13 @@
       "when": 1792252230005,
       "tag": "0030_workout_log_observed_peak_hr",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797625751031,
+      "tag": "0031_regular_lake",
+      "breakpoints": true
     }
   ]
 }

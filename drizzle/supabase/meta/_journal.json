@@ -316,6 +316,13 @@
       "when": 1792252230006,
       "tag": "0044_workout_log_observed_peak_hr",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797625754824,
+      "tag": "0045_nostalgic_rictor",
+      "breakpoints": true
     }
   ]
 }
