@@ -52,6 +52,8 @@ it('uses durable realized evidence and preserves legacy ambiguity', async () => 
   try {
     sqlite.exec(readFileSync('drizzle/sqlite/0000_baseline.sql', 'utf8'))
     migrateRealizedTrainingTimingSqlite(sqlite)
+    sqlite.exec(readFileSync('drizzle/sqlite/0030_workout_log_observed_peak_hr.sql', 'utf8'))
+    sqlite.exec(readFileSync('drizzle/sqlite/0031_regular_lake.sql', 'utf8'))
     sqlite.exec(`
       INSERT INTO teams (id,created_at,updated_at,name) VALUES ('t1','now','now','Team One');
       INSERT INTO users (id,created_at,updated_at,user_name,email,first_name,last_name) VALUES
