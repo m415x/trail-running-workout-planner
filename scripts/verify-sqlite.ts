@@ -1,3 +1,4 @@
+import { auditGpxAcceptanceSqliteSchema, inspectGpxAcceptanceMigrationGuard } from './gpx-acceptance-sqlite-schema-guard'
 import Database from 'better-sqlite3'
 import { auditH7aPhysicalSchema } from './h7a-physical-schema'
 import { inspectH7aMigrationGuard } from './h7a-metadata-drift-guard'
@@ -202,6 +203,9 @@ try {
 
   const peakFailures = [...auditObservedPeakSqliteSchema(sqlite), ...inspectObservedPeakMigrationGuard(sqlite)]
   if (peakFailures.length > 0) throw new Error('SQLite observed peak schema drift: ' + [...new Set(peakFailures)].join('; '))
+
+  const gpxFailures = [...auditGpxAcceptanceSqliteSchema(sqlite), ...inspectGpxAcceptanceMigrationGuard(sqlite)]
+  if (gpxFailures.length > 0) throw new Error('SQLite GPX acceptance schema drift: ' + [...new Set(gpxFailures)].join('; '))
 
   const foreignKeyErrors = sqlite.pragma('foreign_key_check') as unknown[]
   if (foreignKeyErrors.length > 0) throw new Error('SQLite foreign key integrity check failed')

@@ -1,3 +1,4 @@
+import { inspectGpxAcceptanceMigrationGuard } from './gpx-acceptance-sqlite-schema-guard'
 import { migrateAthleteProfileIdentitySqlite } from "@/db/migrations/athlete-profile-identity-sqlite"
 import { migrateCompetitionEntriesSqlite } from '@/db/migrations/competition-entries-sqlite'
 import { migrateMacrocycleTargetRaceDateSqlite } from '@/db/migrations/macrocycle-target-race-date-sqlite'
@@ -762,6 +763,8 @@ if (state === 'versioned') {
   try {
     const violations = inspectObservedPeakMigrationGuard(preflight)
     if (violations.length > 0) throw new Error('SQLite observed peak migration drift: ' + violations.join('; '))
+    const gpxViolations = inspectGpxAcceptanceMigrationGuard(preflight)
+    if (gpxViolations.length > 0) throw new Error('SQLite GPX acceptance migration drift: ' + gpxViolations.join('; '))
   } finally {
     preflight.close()
   }
