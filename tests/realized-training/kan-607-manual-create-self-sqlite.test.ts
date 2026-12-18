@@ -19,7 +19,7 @@ const schema = [
     id TEXT PRIMARY KEY,is_deleted INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
     workout_log_id TEXT NOT NULL,source TEXT NOT NULL,source_activity_id TEXT,
-    known_metric_fields TEXT NOT NULL
+    known_metric_fields TEXT NOT NULL, metric_provenance TEXT
   )`,
 ]
 
