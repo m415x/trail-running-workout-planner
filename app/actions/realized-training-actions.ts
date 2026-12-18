@@ -11,6 +11,7 @@ import {
   sessions,
   workoutLogs,
 } from '@/db/schema'
+import { getRealizedGpxEditState } from '@/lib/realized-training/gpx-acceptance-repository'
 import { workoutLogEvidence } from '@/db/readiness-schema'
 import { getAthleteById } from '@/app/actions/athlete-actions'
 import { getAthletePlanningResolutionOnDate } from '@/app/actions/planning-cohort-actions'
@@ -36,7 +37,6 @@ import {
   hasUnplannedTrainingOnDate,
   reconcileTrainingDayStatus,
 } from '@/lib/realized-training/day-status-reconciliation'
-import { mapPersistenceToManualRealizedTrainingClientInput } from '@/lib/realized-training/persistence-mapping'
 import { readEffectivePlanRealComparison } from '@/lib/realized-training/effective-plan-real-reader'
 import type { ManualRealizedTrainingClientInput } from '@/types/training/realized-training-capture.types'
 import type { ManualRealizedTrainingCorrectionClientInput } from '@/types/training/realized-training-correction.types'
@@ -81,17 +81,21 @@ export async function getManualRealizedSessionStateAction(sessionId: string) {
       captured: false,
       workoutLogId: null,
       editableInput: null,
+      revision: null,
+      metricProvenance: {},
     }
   }
 
+  const self = await createH5aSelfNextServerContext().resolve(access, { at: new Date().toISOString(), capability: 'workout_log.self.manage' })
+  if (self.status !== 'resolved' || self.userId !== access.userId || self.athleteProfileId !== effective.athleteProfileId) return { success: false as const, status: 'denied' as const }
+  const edit = getRealizedGpxEditState(self, row.log.id)
   return {
     success: true as const,
     captured: true,
     workoutLogId: row.log.id,
-    editableInput: mapPersistenceToManualRealizedTrainingClientInput({
-      log: row.log,
-      evidence: row.evidence,
-    }),
+    editableInput: edit?.editableInput ?? null,
+    revision: edit?.revision ?? null,
+    metricProvenance: edit?.metricProvenance ?? {},
   }
 }
 

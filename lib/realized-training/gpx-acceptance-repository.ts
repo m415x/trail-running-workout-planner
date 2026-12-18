@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { athleteProfiles, workoutLogs } from '@/db/schema'
 import { workoutLogEvidence, workoutLogCorrections, workoutLogGpxAcceptances } from '@/db/readiness-schema'
+import { mapPersistenceToManualRealizedTrainingClientInput } from './persistence-mapping'
 import { prepareGpxMetricAcceptance } from './gpx-metric-acceptance'
 import { createManualRealizedTrainingRecord } from './realized-training-repository'
 import { correctManualRealizedTrainingRecord } from './realized-training-correction-repository'
@@ -27,7 +28,8 @@ function scopeExists(scope: Scope) {
 }
 
 /** Repository scope is supplied only by the authenticated SELF/H6 boundary. */
-export function getRealizedGpxRevision(scope: Scope, id: string): string | null {
+export function getRealizedGpxEditState(scope: Scope, id: string) {
+  return db.transaction(() => {
   if (!scopeExists(scope)) return null
   const row = db.select({ log: workoutLogs, evidence: workoutLogEvidence }).from(workoutLogs)
     .innerJoin(workoutLogEvidence, eq(workoutLogEvidence.workoutLogId, workoutLogs.id))
@@ -35,7 +37,13 @@ export function getRealizedGpxRevision(scope: Scope, id: string): string | null 
   if (!row || row.evidence.source !== 'manual') return null
   const revisions = db.select({ id: workoutLogCorrections.id }).from(workoutLogCorrections)
     .where(eq(workoutLogCorrections.workoutLogId, id)).all().map(r => r.id).sort()
-  return digest({ row, revisions })
+  const editableInput = mapPersistenceToManualRealizedTrainingClientInput(row)
+  return editableInput ? { editableInput, revision: digest({ row, revisions }), metricProvenance: row.evidence.metricProvenance ?? {} } : null
+  })
+}
+
+export function getRealizedGpxRevision(scope: Scope, id: string): string | null {
+  return getRealizedGpxEditState(scope, id)?.revision ?? null
 }
 
 /** Immediate SQLite transaction serializes receipt lookup, revision check,

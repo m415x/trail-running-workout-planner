@@ -30,6 +30,7 @@ export function createGpxSelfBoundary(deps: {
   }
 
   return {
+    authorize,
     async preview(access: RequireAuthenticatedActionResult, xml: string, at: string) {
       try {
         const auth = await authorize(access, at)
