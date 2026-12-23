@@ -2,7 +2,7 @@
 
 ## Latest integrated baseline — KAN-595
 
-- [Current handoff](handoffs/current.md), [KAN-595 story handoff](handoffs/kan-595.md), [PR #88](https://github.com/m415x/trail-running-workout-planner/pull/88), ordinary merge `73744b89570b23ac5f89d66c3d0c6f6805866414`. Operator exact candidate six-gate PASS at `bbe5cfce330335331a32c0fadcf126db4746aa0e` (350437ms), exact documentary PR head checker PASS, exact merge postmerge six-gate PASS (286015ms, Jira 15209). I1/I2 Finalizada; final documentary checker and parent Jira closure pending. PostgreSQL receipt RLS unresolved before PG rollout; no production PG or beta authorization.
+- [Current handoff](handoffs/current.md), [KAN-595 story handoff](handoffs/kan-595.md), [PR #88](https://github.com/m415x/trail-running-workout-planner/pull/88), ordinary merge `73744b89570b23ac5f89d66c3d0c6f6805866414`. Operator exact candidate six-gate PASS at `bbe5cfce330335331a32c0fadcf126db4746aa0e` (350437ms), exact documentary PR head checker PASS, exact merge postmerge six-gate PASS (286015ms, Jira 15209). I1/I2 and KAN-595 Finalizada; final documentary checker PASS operator-reported at expected dev `38efbd6bf5b8b128458f189d57392e3fc35a23d0`, Jira 15211. PostgreSQL receipt RLS unresolved before PG rollout; no production PG or beta authorization.
 
 ## Previous integrated baseline — KAN-647
 
@@ -42,7 +42,7 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
-- [KAN-595 — observed workout peak HR and GPX-assisted capture](handoffs/kan-595.md) — **current integrated baseline**, PR #88, exact-SHA pre/postmerge six-gate PASS; I1/I2 Finalizada, protected 0031 backup and preserved records, free-workout recovery by ID. Final documentary checker and parent Jira transition pending; no PG runtime or beta certification.
+- [KAN-595 — observed workout peak HR and GPX-assisted capture](handoffs/kan-595.md) — **current integrated baseline**, PR #88, exact-SHA pre/postmerge six-gate PASS; I1/I2 Finalizada, protected 0031 backup and preserved records, free-workout recovery by ID. Final documentary checker PASS reported; KAN-595 Finalizada (Jira 15211); no PG runtime or beta certification.
 
 - [KAN-647 — Coach/Athlete weekly and longitudinal plan-real follow-up](handoffs/kan-647.md) — **previous integrated baseline**, PR #87 merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec`; premerge and operator-reported postmerge six-gate PASS, final documentation checker PASS reported and Jira closure confirmed (15188/15189); status-only publication checker applicable. Shared neutral projection, H5B allowlist, AC1–12 scoped PASS; no new two-identity E2E, schema or infrastructure. KAN-889 deferred.
 
