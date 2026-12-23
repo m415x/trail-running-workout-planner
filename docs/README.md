@@ -200,6 +200,7 @@ Before starting the next story or phase, follow the fresh-chat bootstrap contrac
 ## Other documentation
 
 - [`research/`](research/) — scientific/product research and rationale. Research informs contracts but is not automatically implementation scope.
+- [KAN-565 — Coach operational list discovery](research/kan-565-operational-list-discovery.md) — approved research contract; KAN-894 ATH-LIST entry evidence pending, GRP-LIST/PLN-LIST proposals only.
 - [`product/`](product/) — product-facing documentation.
 - [`product/kan-577-accessibility-audit.md`](product/kan-577-accessibility-audit.md) — completed KAN-577/T8 Coach and Athlete responsive, zoom, keyboard, locale and visual hierarchy audit; verified targeted RED→GREEN fixes and full `pn verify --db` PASS. Parent KAN-508 integration and KAN-578/T9 remain separate.
 - [`history/prebeta-consolidation.md`](history/prebeta-consolidation.md) — KAN-473/H1–H5 delivery and KAN-508/T9 acceptance matrix, dated operator gate evidence, post-auth KAN-579 deferral, and still-required PR/merge/post-merge verification.
