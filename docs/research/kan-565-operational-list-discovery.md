@@ -1,11 +1,11 @@
 # KAN-565 — Coach operational list discovery
 
-Status: approved research and design contract, materialization authorized on 2026-12-23. Empirical validation pending; not an implementation story.
+Status: research/design contract approved; ATH-LIST entry disposed by product decision on 2026-12-23. Empirical user validation is not claimed. KAN-565 remains research, not an implementation story.
 
 - Research: [KAN-565](https://trail-running-workout-planning.atlassian.net/browse/KAN-565)
 - Inspected baseline: `dev@8a70c15afe779660aeb153294a528f6678bd23dd`.
 - Epic: [KAN-648](https://trail-running-workout-planning.atlassian.net/browse/KAN-648).
-- First implementation story: [KAN-894 (ATH-LIST)](https://trail-running-workout-planning.atlassian.net/browse/KAN-894). Entry gate pending. No implementation branch or RED/GREEN authorized.
+- First implementation story: [KAN-894 (ATH-LIST)](https://trail-running-workout-planning.atlassian.net/browse/KAN-894). Entry gate approved on 2026-12-23; implementation authorized in KAN-894 only.
 - KAN-565 explicitly prohibits implementing changes in the research backlog item. The human-approved decomposition separates independent stories; research closure does not certify an implementation.
 
 ## Approved decisions
@@ -47,7 +47,24 @@ Duplicate reconciliation before materialization: Jira project KAN, KAN-648 child
 | E3 — Selection utility and usability | Walk through search, filtering, ordered navigation and a shortlisting/review task spanning pages with representative Coach input. Compare with current individual navigation, record benefit or lack thereof and explicit keep/defer decision for A3. No mass actions. |
 | E4 — Entry reconciliation | Recheck actual dev, dependencies, scope, available tests and guard contracts; record evidence and decision in Jira and durable docs. Obtain authorization to start the story only after E1–E3 are disposed. |
 
-All gates above are pending. KAN-565 remains open as research until necessity, volume and usability have evidence and explicit dispositions. Do not equate approval/materialization with empirical validation.
+### Entry disposition — 2026-12-23 (supersedes pending gate text above)
+
+E1 approved by product decision, not empirical observation. Current population unavailable. Planning hypotheses per Team (not commitments):
+
+| Indicator | Current | Beta | Future (1–2 years) |
+| --- | --- | --- | --- |
+| Active athletes | N/A | 20–50 | 100–300 |
+| Inactive athletes | N/A | 0–20 | 20–100 |
+| Sporting groups | N/A | 2–5 | 5–15 |
+| Ungrouped athletes | N/A | 0–10 | 10–40 |
+
+Priorities: name search; group filter; inactive and ungrouped athletes; predictable ordering/page navigation; retain search/filter/page when returning from detail.
+
+E2 approved synthetic evidence: [KAN-894 comment 15214](https://trail-running-workout-planning.atlassian.net/browse/KAN-894?focusedCommentId=15214) contains the reproducible model, measurements and limitations. Chosen architecture: **server-side pagination only**. Product decision prioritizes bounded transfer and projected growth, not a claim that actual UI meets performance targets. Preserve Team-scoped count, filter and ordering, canonical projection and independent actions. Default page size 25, bounded allowed sizes 25/50/100; clamp positive out-of-range pages after scoped count, normalize invalid inputs to safe defaults or reject them consistently. No full collection transfer.
+
+E3/A3 **deferred by explicit human decision**: no individual/page checkboxes, cross-page selection/review, exports or bulk actions in ATH-LIST. D3–D5 above are research hypotheses for a future separately justified capability, not current scope. No empirical utility PASS is claimed.
+
+E4 authorized after reconciliation: actual dev `5d8d2754ed788d8e82b15f43e7c0046f974df51c` differs from previous canonical doc baseline only by `AUDIT-ANTIGRAVITY.md`. Story branch `feat/KAN-894-athlete-operational-list`; [KAN-895](https://trail-running-workout-planning.atlassian.net/browse/KAN-895) delivers complete exploration capability (A1/A2/A4/A5), [KAN-896](https://trail-running-workout-planning.atlassian.net/browse/KAN-896) closes after functional acceptance, gate and integration. KAN-565 Jira disposition comment 15216. No implementation in KAN-565 itself; no user validation, real browser performance or PostgreSQL/beta evidence inferred.
 
 ### Candidate performance budgets (not measured results, not SLAs)
 
@@ -64,12 +81,12 @@ These are evaluation targets; document actual observations, measurement limits a
 
 - A1: canonical authorized administrative projection, including unlinked and incomplete-name athletes; unchanged identity/read model.
 - A2: name search, authorized filters, deterministic ordering, validated URL/navigation and chosen paging; edge cases, back navigation, no stale results.
-- A3: individual/page selection and review with documented preservation/reset rules and no mutation, conditional on evidence gate E3; explicitly reconcile defer if not justified.
+- A3: explicitly deferred by human product decision; no selection controls, cross-page review or bulk operations in KAN-894. Future independent capability only after demonstrated need.
 - A4: preserve all existing H2/H3/H4A Team guards and individual actions; denied access reveals no records, counts or options and performs no mutation. No authority from query parameters or selection.
 - A5: functional acceptance with measured performance; real usability walkthrough, loading/empty/no-match/denied/error states, ES/EN, light/dark, desktop and 360/390px mobile, 200% zoom, keyboard, reader and touch; visible focus and accessible controls.
 - A6: complete functional increments under Harness v2 and KAN-886 after entry and implementation approval; explicit closure task verifies AC individually, full `pn verify --db`, manual acceptance, docs/index/handoff, ordinary PR merge into dev, postmerge evidence and Jira reconciliation. No claim of PostgreSQL/RLS or beta certification.
 
-Integrated dependencies KAN-601, KAN-604, KAN-623; preserve H4A and canonical projection. No subtasks or functional branch yet.
+Integrated dependencies KAN-601, KAN-604, KAN-623; preserve H4A and canonical projection. Two approved subtasks KAN-895 and KAN-896; execution authorized only on the KAN-894 story branch.
 
 ### GRP-LIST — future proposal, no Jira issue
 
@@ -81,4 +98,4 @@ Separate delivery for Planning plans/subgroups and applicable cohort navigation.
 
 ## Publication scope
 
-Research only; no implementation changes, tests, full verification gate, migrations, infrastructure, beta or production rollout. Keep the latest integrated functional handoff unchanged. GRP-LIST and PLN-LIST are proposals, not active stories. No RED/GREEN or functional branch until the ATH-LIST entry conditions are evidenced and execution is authorized.
+Research only; no implementation changes, tests, full verification gate, migrations, infrastructure, beta or production rollout. Keep the latest integrated functional handoff unchanged. GRP-LIST and PLN-LIST are proposals, not active stories. This research publication does not implement the capability. ATH-LIST entry is now explicitly authorized as above; functional RED/GREEN belongs to KAN-895, not KAN-565.
