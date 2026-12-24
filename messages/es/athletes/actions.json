@@ -48,6 +48,9 @@
     "listInvalidContext": "Se requiere un equipo activo autorizado para consultar atletas.",
     "listLoading": "Cargando atletas",
     "listFilters": "Filtros del listado de atletas",
-    "missingName": "Nombre no informado"
+    "missingName": "Nombre no informado",
+    "filterAll": "Todos",
+    "filterSelectedCount": "{count, plural, one {# opción} other {# opciones}}",
+    "filterClearSelection": "Quitar selección"
   }
 }

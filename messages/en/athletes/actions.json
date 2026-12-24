@@ -48,6 +48,9 @@
     "listInvalidContext": "An active authorized team is required to view athletes.",
     "listLoading": "Loading athletes",
     "listFilters": "Athlete list filters",
-    "missingName": "Name not provided"
+    "missingName": "Name not provided",
+    "filterAll": "All",
+    "filterSelectedCount": "{count, plural, one {# option} other {# options}}",
+    "filterClearSelection": "Clear selection"
   }
 }

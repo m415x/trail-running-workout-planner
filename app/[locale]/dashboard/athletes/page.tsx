@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { getAthletesByTeam } from '@/app/actions/athlete-actions'
 import { AthletesEmptyState } from '@/features/athletes/components/AthletesEmptyState'
+import { AthleteListMultiFilter } from '@/features/athletes/components/AthleteListMultiFilter'
 import { AthletesTable } from '@/features/athletes/components/AthletesTable'
 import { athleteListQuery, readAthleteListParams, UNGROUPED, type AthleteListSearchParams } from '@/lib/athletes/athlete-list-criteria'
 import { buttonVariants } from '@ui/button'
@@ -21,7 +22,7 @@ export default async function AthletesPage({ params, searchParams }: AthletesPag
   const result = await getAthletesByTeam(requested)
   const listPath = locale === 'es' ? '/dashboard/athletes' : `/${locale}/dashboard/athletes`
   if (result.success && requested.page !== result.criteria.page) redirect(listPath + athleteListQuery(result.criteria))
-  const fieldClass = 'w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring'
+  const fieldClass = 'h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring'
 
   return (
     <div className='min-w-0 space-y-6'>
@@ -51,24 +52,14 @@ export default async function AthletesPage({ params, searchParams }: AthletesPag
               {t('searchName')}
               <input name='q' type='search' maxLength={120} defaultValue={result.criteria.search} className={fieldClass} />
             </label>
-            <label className='grid content-start gap-1 text-sm font-medium'>
-              {t('filterGroup')}
-              <select name='group' multiple size={3}
-                defaultValue={[...result.criteria.groupIds, ...(result.criteria.includeUngrouped ? [UNGROUPED] : [])]}
-                className={fieldClass}>
-                <option value={UNGROUPED}>{t('noGroup')}</option>
-                {result.groups.map(group => <option key={group.id} value={group.id}>{group.categoryCode}{group.levelCode}</option>)}
-              </select>
-              <span className='text-xs font-normal text-muted-foreground'>{t('filterAllHint')}</span>
-            </label>
-            <label className='grid content-start gap-1 text-sm font-medium'>
-              {t('statusColumn')}
-              <select name='status' multiple size={2} defaultValue={result.criteria.statuses} className={fieldClass}>
-                <option value='active'>{t('active')}</option>
-                <option value='inactive'>{t('inactive')}</option>
-              </select>
-              <span className='text-xs font-normal text-muted-foreground'>{t('filterAllHint')}</span>
-            </label>
+            <AthleteListMultiFilter name='group' label={t('filterGroup')}
+              defaultValues={[...result.criteria.groupIds, ...(result.criteria.includeUngrouped ? [UNGROUPED] : [])]}
+              options={[{ value: UNGROUPED, label: t('noGroup') }, ...result.groups.map(group => ({
+                value: group.id, label: group.categoryCode + group.levelCode,
+              }))]} />
+            <AthleteListMultiFilter name='status' label={t('statusColumn')}
+              defaultValues={result.criteria.statuses}
+              options={[{ value: 'active', label: t('active') }, { value: 'inactive', label: t('inactive') }]} />
             <label className='grid content-start gap-1 text-sm font-medium'>
               {t('listSort')}
               <select name='sort' defaultValue={result.criteria.sort} className={fieldClass}>
