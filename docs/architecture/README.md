@@ -48,7 +48,7 @@ Key competition documents:
 
 ### Platform
 
-- [Coach Athletes operational list](platform/coach-athlete-operational-list.md) — KAN-894 scoped server pagination and URL criteria (premerge candidate; integration status in handoff).
+- [Coach Athletes operational list](platform/coach-athlete-operational-list.md) — KAN-894 scoped server pagination and URL criteria (integrated via PR #89; evidence and closure status in handoff).
 
 - `platform/acceptance-athlete-b-provisioning.md` — KAN-778 local acceptance Athlete B identity and provisioning contract, operational verification and KAN-766 acceptance separation.
 

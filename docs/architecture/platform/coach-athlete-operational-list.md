@@ -1,6 +1,6 @@
 # Coach Athletes operational list — KAN-894
 
-Implementation contract (premerge candidate 2026-12-24; see [story handoff](../../handoffs/kan-894.md) for integration/evidence status). This is the Athletes-specific read boundary, not a universal table abstraction.
+Implementation contract (integrated via PR #89 on 2026-12-24; see [story handoff](../../handoffs/kan-894.md) for integration/evidence status). This is the Athletes-specific read boundary, not a universal table abstraction.
 
 ## Authority and persistence
 
