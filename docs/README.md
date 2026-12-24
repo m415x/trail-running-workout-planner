@@ -2,7 +2,7 @@
 
 ## Latest integrated baseline — KAN-894
 
-- [Current handoff](handoffs/current.md), [KAN-894 story handoff](handoffs/kan-894.md), [PR #89](https://github.com/m415x/trail-running-workout-planner/pull/89), ordinary merge `2b7fbadc48897bf61cb16aaaedc3930746c7ee54`. Exact candidate `3d35a749f8ea79cb96d5e0b9d0cba3a37fef1a7f` operator six-gate PASS (351630ms); exact postmerge six-gate PASS (439356ms; Jira 15228). I1 Finalizada; final documentary checker and Jira closure pending. A3 deferred, [architecture](architecture/platform/coach-athlete-operational-list.md), no PG/beta authorization.
+- [Current handoff](handoffs/current.md), [KAN-894 story handoff](handoffs/kan-894.md), [PR #89](https://github.com/m415x/trail-running-workout-planner/pull/89), ordinary merge `2b7fbadc48897bf61cb16aaaedc3930746c7ee54`. Exact candidate `3d35a749f8ea79cb96d5e0b9d0cba3a37fef1a7f` operator six-gate PASS (351630ms); exact postmerge six-gate PASS (439356ms; Jira 15228). I1, KAN-896 and KAN-894 Finalizada; final checker PASS operator-reported at expected dev `f4ac9b75f65cad8a497144695873a80054d966bc` (Jira 15229–15230). A3 deferred, [architecture](architecture/platform/coach-athlete-operational-list.md), no PG/beta authorization.
 
 ## Previous integrated baseline — KAN-595
 
@@ -46,7 +46,7 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
-- [KAN-894 — Coach Athletes operational list](handoffs/kan-894.md) — **current integrated baseline**, PR #89, premerge/postmerge exact PASS 6/6, Jira 15225/15228; I1 Finalizada, final checker and Jira closure pending. A3 deferred.
+- [KAN-894 — Coach Athletes operational list](handoffs/kan-894.md) — **current integrated baseline**, PR #89, premerge/postmerge exact PASS 6/6, Jira 15225/15228; I1, KAN-896 and KAN-894 Finalizada; final checker PASS reported (15229–15230). A3 deferred.
 
 - [KAN-595 — observed workout peak HR and GPX-assisted capture](handoffs/kan-595.md) — **previous integrated baseline**, PR #88, exact-SHA pre/postmerge six-gate PASS; I1/I2 Finalizada, protected 0031 backup and preserved records, free-workout recovery by ID. Final documentary checker PASS reported; KAN-595 Finalizada (Jira 15211); no PG runtime or beta certification.
 
