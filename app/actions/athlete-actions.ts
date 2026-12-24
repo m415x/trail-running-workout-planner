@@ -14,7 +14,8 @@ import {
 import { createAthleteGroupAssignmentAction } from '@/lib/athletes/group-assignment-action'
 import { setAthleteProfileActiveState } from '@/lib/athletes/athlete-profile-lifecycle'
 import { createAthleteAdministration } from '@/lib/athletes/create-athlete-administration'
-import { projectAthleteAdministrativeRead } from '@/lib/athletes/administrative-read-model'
+import { createAthleteAdministrativeListQuery } from '@/lib/athletes/athlete-administrative-list-query'
+import { normalizeAthleteListCriteria } from '@/lib/athletes/athlete-list-criteria'
 import { updateAthleteAdministration } from '@/lib/athletes/update-athlete-administration'
 
 export type { AthleteGroupFormState } from '@/lib/athletes/group-assignment-action'
@@ -101,7 +102,7 @@ function getCurrentDateInArgentina() {
   }).format(new Date())
 }
 
-export async function getAthletesByTeam() {
+export async function getAthletesByTeam(rawCriteria: unknown = {}) {
   try {
     const supabase = await createSupabaseServerClient()
     const lookup = createExternalIdentityLookup()
@@ -112,6 +113,7 @@ export async function getAthletesByTeam() {
     if (access.status !== 'authenticated') {
       return {
         success: false as const,
+        status: 'denied' as const,
         data: [],
         error: 'No autorizado',
       }
@@ -121,6 +123,7 @@ export async function getAthletesByTeam() {
     if (activeTeam.status !== 'resolved') {
       return {
         success: false as const,
+        status: activeTeam.status,
         data: [],
         error: 'No autorizado',
       }
@@ -137,88 +140,31 @@ export async function getAthletesByTeam() {
     if (!authorizationResult.allowed || !('teamId' in authorizationResult)) {
       return {
         success: false as const,
+        status: 'denied' as const,
         data: [],
         error: 'No autorizado',
       }
     }
 
-    const athletes = await db.query.athleteProfiles.findMany({
-      where: and(
-        eq(athleteProfiles.teamId, authorizationResult.teamId),
-        eq(athleteProfiles.isDeleted, false),
-      ),
-      columns: {
-        id: true,
-        teamId: true,
-        userId: true,
-        groupId: true,
-        isActive: true,
-        firstName: true,
-        lastName: true,
-        contactEmail: true,
-        phone: true,
-      },
-      with: {
-        user: {
-          columns: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            avatar: true,
-          },
-        },
-        group: {
-          columns: {
-            id: true,
-            categoryCode: true,
-            levelCode: true,
-          },
-        },
-      },
+    const criteria = normalizeAthleteListCriteria(rawCriteria)
+    const page = createAthleteAdministrativeListQuery(db)({
+      teamId: authorizationResult.teamId,
+      criteria,
     })
-
-    athletes.sort((first, second) => {
-      const firstAdministrative = projectAthleteAdministrativeRead(first)
-      const secondAdministrative = projectAthleteAdministrativeRead(second)
-      const firstName = firstAdministrative.name
-        ? `${firstAdministrative.name.lastName} ${firstAdministrative.name.firstName}`
-        : null
-      const secondName = secondAdministrative.name
-        ? `${secondAdministrative.name.lastName} ${secondAdministrative.name.firstName}`
-        : null
-
-      if (firstName === null && secondName !== null) return 1
-      if (firstName !== null && secondName === null) return -1
-      if (firstName !== null && secondName !== null) {
-        const byName = firstName.localeCompare(secondName, 'es')
-        if (byName !== 0) return byName
-      }
-
-      return first.id.localeCompare(second.id)
-    })
-
-    const listItems = athletes.map((athlete) => ({
-      id: athlete.id,
-      teamId: athlete.teamId,
-      userId: athlete.userId,
-      groupId: athlete.groupId,
-      isActive: athlete.isActive,
-      phone: athlete.phone,
-      user: athlete.user,
-      group: athlete.group,
-      administrative: projectAthleteAdministrativeRead(athlete),
-    }))
-
     return {
       success: true as const,
-      data: listItems,
+      data: page.rows,
+      total: page.total,
+      teamTotal: page.teamTotal,
+      groups: page.groups,
+      criteria: { ...criteria, page: page.page },
     }
   } catch (error) {
     console.error('Error fetching athletes:', error)
 
     return {
       success: false as const,
+      status: 'error' as const,
       data: [],
       error: 'No se pudo cargar el listado de atletas',
     }

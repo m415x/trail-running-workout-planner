@@ -44,13 +44,14 @@ export interface AthleteListItem {
 interface AthletesTableProps {
   athletes: AthleteListItem[]
   locale: string
+  listQuery?: string
 }
 
 function getInitials(firstName: string, lastName: string) {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
 }
 
-export function AthletesTable({ athletes, locale }: AthletesTableProps) {
+export function AthletesTable({ athletes, locale, listQuery = '' }: AthletesTableProps) {
   const t = useTranslations('AthleteActions')
   const [error, setError] = useState<string | null>(null)
   const [pendingAthleteId, setPendingAthleteId] = useState<string | null>(null)
@@ -84,9 +85,9 @@ export function AthletesTable({ athletes, locale }: AthletesTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead>{t('athleteColumn')}</TableHead>
-              <TableHead>{t('contactColumn')}</TableHead>
-              <TableHead>{t('groupCohortColumn')}</TableHead>
-              <TableHead>{t('statusColumn')}</TableHead>
+              <TableHead className='hidden md:table-cell'>{t('contactColumn')}</TableHead>
+              <TableHead className='hidden md:table-cell'>{t('groupCohortColumn')}</TableHead>
+              <TableHead className='hidden md:table-cell'>{t('statusColumn')}</TableHead>
               <TableHead className='w-16'><span className='sr-only'>{t('actions')}</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -95,7 +96,7 @@ export function AthletesTable({ athletes, locale }: AthletesTableProps) {
             {athletes.map((athlete) => {
               const fullName = athlete.administrative.name
                 ? `${athlete.administrative.name.firstName} ${athlete.administrative.name.lastName}`
-                : athlete.id
+                : t('missingName')
               const initials = athlete.administrative.name
                 ? getInitials(athlete.administrative.name.firstName, athlete.administrative.name.lastName)
                 : '—'
@@ -105,6 +106,7 @@ export function AthletesTable({ athletes, locale }: AthletesTableProps) {
               const basePath = locale === 'es'
                 ? `/dashboard/athletes/${athlete.id}`
                 : `/${locale}/dashboard/athletes/${athlete.id}`
+              const detailPath = basePath + listQuery
               const editPath = `${basePath}/edit`
               const groupPath = `${basePath}/group`
               const isChangingState = isPending && pendingAthleteId === athlete.id
@@ -112,31 +114,38 @@ export function AthletesTable({ athletes, locale }: AthletesTableProps) {
               return (
                 <TableRow key={athlete.id} className={!athlete.isActive ? 'opacity-60' : undefined}>
                   <TableCell>
-                    <div className='flex items-center gap-3'>
+                    <div className='flex min-w-0 items-center gap-3'>
                       <Avatar className='size-9'>
                         <AvatarImage src={athlete.user?.avatar ?? undefined} alt={fullName} />
                         <AvatarFallback>{initials}</AvatarFallback>
                       </Avatar>
-                      <Link href={basePath} className='font-medium hover:underline'>
-                        {fullName}
-                      </Link>
+                      <div className='min-w-0'>
+                        <Link href={detailPath} className='break-words font-medium hover:underline'>
+                          {fullName}
+                        </Link>
+                        <div className='mt-1 grid gap-1 text-xs text-muted-foreground md:hidden'>
+                          <span>{groupCode ?? t('noGroup')} · {athlete.isActive ? t('active') : t('inactive')}</span>
+                          <span className='break-all'>{athlete.administrative.email.value ?? '—'}</span>
+                          {athlete.phone && <span>{athlete.phone}</span>}
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className='hidden md:table-cell'>
                     <div className='space-y-0.5'>
                       <p>{athlete.administrative.email.value ?? '—'}</p>
                       {athlete.phone && <p className='text-xs text-muted-foreground'>{athlete.phone}</p>}
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className='hidden md:table-cell'>
                     <div className='flex flex-col items-start gap-1'>
                       {groupCode ? <Badge variant='secondary'>{groupCode}</Badge> : <Badge variant='outline'>{t('noGroup')}</Badge>}
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className='hidden md:table-cell'>
                     {athlete.isActive ? (
                       <Badge variant='outline' className='border-emerald-500/40 text-emerald-700 dark:text-emerald-400'>
                         {t('active')}
@@ -171,7 +180,7 @@ export function AthletesTable({ athletes, locale }: AthletesTableProps) {
                             <EllipsisVertical />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align='end' className='w-52'>
-                            <DropdownMenuItem render={<Link href={basePath} />}>
+                            <DropdownMenuItem render={<Link href={detailPath} />}>
                               <Eye />
                               {t('viewDetail')}
                             </DropdownMenuItem>

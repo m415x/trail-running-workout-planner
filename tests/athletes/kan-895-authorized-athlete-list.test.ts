@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import * as schema from '@/db/schema'
+import { athleteListQuery, readAthleteListParams } from '@/lib/athletes/athlete-list-criteria'
 
 type Criteria = {
   search: string
@@ -24,7 +25,7 @@ type Row = {
     name: { firstName: string; lastName: string; source: string } | null
   }
 }
-type Result = { rows: Row[]; total: number; page: number; pageSize: number }
+type Result = { rows: Row[]; total: number; teamTotal: number; page: number; pageSize: number; groups: { id: string }[] }
 const defaults: Criteria = {
   search: '', groupIds: [], includeUngrouped: false, statuses: [],
   sort: 'name_asc', page: 1, pageSize: 25,
@@ -167,6 +168,44 @@ test('KAN-895: bounded server page and count, stable tie-break, out-of-range nor
     assert.ok(pageQueries.every(s => /team_id/i.test(s)))
     assert.ok(statements.length <= 16, 'bounded query count; no per-athlete reads')
     assert.ok(!f.statements.some(s => /^(insert|update|delete)\b/i.test(s.trim())))
+  } finally {
+    f.sqlite.close()
+  }
+})
+
+test('KAN-895: manipulated URL criteria cannot select a Team, unbounded size or invalid order', () => {
+  const parsed = readAthleteListParams({
+    q: '  Álvaro   Gómez ', group: ['g-a','__ungrouped__','g-a','bad/id'],
+    status: ['inactive','bogus'], sort: 'DROP TABLE', page: '-4', size: '5000', teamId: 'team-b',
+  })
+  assert.deepEqual(parsed, {
+    search: 'Álvaro Gómez', groupIds: ['g-a'], includeUngrouped: true,
+    statuses: ['inactive'], sort: 'name_asc', page: 1, pageSize: 25,
+  })
+  const url = new URLSearchParams(athleteListQuery({ ...parsed, page: 2 }))
+  assert.equal(url.get('page'), '2')
+  assert.equal(url.get('q'), 'Álvaro Gómez')
+  assert.deepEqual(url.getAll('group'), ['g-a','__ungrouped__'])
+  assert.equal(url.has('teamId'), false)
+  assert.equal(url.has('size'), false)
+  assert.equal(readAthleteListParams({ page: ['1','2'], size: 'Infinity' }).page, 1)
+})
+
+test('KAN-895: count and options stay scoped; descending and group order remain deterministic', async () => {
+  const f = fixture()
+  try {
+    const read = await reader(f)
+    const run = (criteria: Partial<Criteria>) => read({ teamId: 'team-a', criteria: { ...defaults, ...criteria } })
+    const none = await run({ search: 'no-match' })
+    assert.equal(none.total, 0)
+    assert.equal(none.teamTotal, 31)
+    assert.deepEqual(none.groups.map(group => group.id), ['g-a','g-b'])
+    const descending = await run({ sort: 'name_desc' })
+    assert.equal(descending.rows[0].id, 'bulk-00')
+    const grouped = await run({ sort: 'group_asc' })
+    assert.deepEqual(grouped.rows.slice(0,2).map(row => row.id), ['a-01','a-02'])
+    const onlyInactive = await run({ statuses: ['inactive'] })
+    assert.deepEqual(onlyInactive.rows.map(row => row.id), ['a-02','a-03'])
   } finally {
     f.sqlite.close()
   }

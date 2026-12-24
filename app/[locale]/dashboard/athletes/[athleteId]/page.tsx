@@ -18,6 +18,7 @@ import { getAthleteBillingTermsFormModel } from '@/lib/memberships/athlete-billi
 import { createDrizzleBillingDatabase } from '@/lib/memberships/billing-drizzle-database'
 import { createSqliteBillingPersistencePort } from '@/lib/memberships/billing-sqlite-persistence'
 import { projectAthleteRaceCompetition } from '@/lib/competitions/race-registration-application'
+import { athleteListQuery, readAthleteListParams, type AthleteListSearchParams } from '@/lib/athletes/athlete-list-criteria'
 import { projectAthleteAdministrativeRead } from '@/lib/athletes/administrative-read-model'
 import { listRaceCourses, listRaceEditions, listRaceEvents } from '@/lib/race-catalog/catalog-repository'
 import { listRaceRegistrationsForAthlete } from '@/lib/competitions/race-registration-repository'
@@ -40,6 +41,7 @@ import {
 
 interface AthleteDetailPageProps {
   params: Promise<{ locale: string; athleteId: string }>
+  searchParams: Promise<AthleteListSearchParams>
 }
 
 function athletePath(locale: string, suffix = '') {
@@ -91,7 +93,7 @@ function DetailItem({ label, value, fallback }: { label: string; value: string |
   return <div><dt className='text-sm text-muted-foreground'>{label}</dt><dd className='mt-1 font-medium'>{value || fallback}</dd></div>
 }
 
-export default async function AthleteDetailPage({ params }: AthleteDetailPageProps) {
+export default async function AthleteDetailPage({ params, searchParams }: AthleteDetailPageProps) {
   const { locale, athleteId } = await params
   const tActions = await getTranslations({ locale, namespace: 'AthleteActions' })
   const t = await getTranslations({ locale, namespace: 'AthleteDetail' })
@@ -147,7 +149,7 @@ export default async function AthleteDetailPage({ params }: AthleteDetailPagePro
     ? getInitials(administrative.name.firstName, administrative.name.lastName)
     : '—'
   const groupCode = athlete.group ? `${athlete.group.categoryCode}${athlete.group.levelCode}` : null
-  const listPath = athletePath(locale)
+  const listPath = athletePath(locale) + athleteListQuery(readAthleteListParams(await searchParams))
   const editPath = athletePath(locale, `/${athlete.id}/edit`)
   const groupPath = athletePath(locale, `/${athlete.id}/group`)
   const trainingPath = athletePath(locale, `/${athlete.id}/training`)
