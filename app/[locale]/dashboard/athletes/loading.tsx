@@ -1,8 +1,10 @@
+import { getTranslations } from 'next-intl/server'
 import { Skeleton } from '@ui/skeleton'
 
-export default function AthletesLoading() {
+export default async function AthletesLoading() {
+  const t = await getTranslations('AthleteActions')
   return (
-    <div className='space-y-6' aria-label='Cargando atletas' aria-busy='true'>
+    <div className='space-y-6' aria-label={t('listLoading')} aria-busy='true'>
       <div className='space-y-2'>
         <Skeleton className='h-9 w-40' />
         <Skeleton className='h-5 w-full max-w-md' />

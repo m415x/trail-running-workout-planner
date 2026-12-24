@@ -11,7 +11,8 @@ test('KAN-623 athlete listing projects administrative facts without requiring Us
   const action = source('app/actions/athlete-actions.ts')
   const table = source('features/athletes/components/AthletesTable.tsx')
 
-  assert.match(action, /projectAthleteAdministrativeRead/)
+  assert.match(action, /createAthleteAdministrativeListQuery/)
+  assert.match(source('lib/athletes/athlete-administrative-list-query.ts'), /projectAthleteAdministrativeRead/)
   assert.doesNotMatch(action, /first\.user\.(?:firstName|lastName)|second\.user\.(?:firstName|lastName)/)
   assert.match(table, /administrative/)
   assert.doesNotMatch(table, /athlete\.user\.(?:firstName|lastName|email)/)

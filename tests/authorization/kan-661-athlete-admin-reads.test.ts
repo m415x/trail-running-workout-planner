@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 const source = readFileSync('app/actions/athlete-actions.ts', 'utf8')
+const listQuery = readFileSync('lib/athletes/athlete-administrative-list-query.ts', 'utf8')
 
 function sliceBetween(startMarker: string, endMarker: string): string {
   const start = source.indexOf(startMarker)
@@ -42,8 +43,9 @@ describe('KAN-661 authorized administrative AthleteProfile reads', () => {
     assert.match(list, /authorizationResult\.teamId/)
     assert.match(
       list,
-      /eq\(athleteProfiles\.teamId,\s*authorizationResult\.teamId\)/,
+      /createAthleteAdministrativeListQuery\(db\)\(\{[\s\S]*teamId:\s*authorizationResult\.teamId/,
     )
+    assert.match(listQuery, /eq\(athleteProfiles\.teamId,\s*teamId\)/)
   })
 
   it('loads detail ownership first and denies a cross-Team AthleteProfile through H3', () => {
@@ -72,7 +74,9 @@ describe('KAN-661 authorized administrative AthleteProfile reads', () => {
       'export async function getActiveAthleteGroups',
     )
 
-    assert.match(list, /projectAthleteAdministrativeRead/)
+    assert.match(list, /createAthleteAdministrativeListQuery/)
+    assert.match(listQuery, /projectAthleteAdministrativeRead/)
+    assert.doesNotMatch(listQuery, /physiology|medical|planningCohortMemberships|\.\.\.athlete/)
     assert.doesNotMatch(list, /planningCohortMemberships|currentPlanningCohort|hasPlanningCohortConflict/)
     assert.doesNotMatch(list, /\.\.\.athlete/)
     assert.doesNotMatch(detail, /return\s+athlete\b/)
