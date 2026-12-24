@@ -42,6 +42,8 @@ Durable project documentation is organized by purpose. Start here rather than re
 
 ## Handoffs
 
+- [KAN-894 — Coach Athletes operational list](handoffs/kan-894.md) — premerge candidate, I1 Finalizada, exact six-gate PASS at `3d35a749f8ea79cb96d5e0b9d0cba3a37fef1a7f` (351630ms, Jira 15225); integration pending. A3 deferred.
+
 - [KAN-595 — observed workout peak HR and GPX-assisted capture](handoffs/kan-595.md) — **current integrated baseline**, PR #88, exact-SHA pre/postmerge six-gate PASS; I1/I2 Finalizada, protected 0031 backup and preserved records, free-workout recovery by ID. Final documentary checker PASS reported; KAN-595 Finalizada (Jira 15211); no PG runtime or beta certification.
 
 - [KAN-647 — Coach/Athlete weekly and longitudinal plan-real follow-up](handoffs/kan-647.md) — **previous integrated baseline**, PR #87 merge `e5d89529417e616704aa3fa78bdf4cfe7e6698ec`; premerge and operator-reported postmerge six-gate PASS, final documentation checker PASS reported and Jira closure confirmed (15188/15189); status-only publication checker applicable. Shared neutral projection, H5B allowlist, AC1–12 scoped PASS; no new two-identity E2E, schema or infrastructure. KAN-889 deferred.
@@ -88,6 +90,8 @@ Durable project documentation is organized by purpose. Start here rather than re
 - [KAN-809 TDD runner preparation hardening](handoffs/kan-809.md) — B1/B2/B3 operator evidence, candidate gate, preservation contracts, and closure status. KAN-810 regional numeric inputs was subsequently integrated via PR #64.
 
 ## Architecture
+
+- [Coach Athletes operational list](architecture/platform/coach-athlete-operational-list.md) — KAN-894 bounded server pagination and authorized administrative projection (premerge candidate).
 
 - [`architecture/athlete-profile-self-biometrics.md`](architecture/athlete-profile-self-biometrics.md) — KAN-646 Athlete Profile SELF biometrics, transactional authorization, provenance, account reuse and pre-merge acceptance evidence.
 
@@ -200,7 +204,7 @@ Before starting the next story or phase, follow the fresh-chat bootstrap contrac
 ## Other documentation
 
 - [`research/`](research/) — scientific/product research and rationale. Research informs contracts but is not automatically implementation scope.
-- [KAN-565 — Coach operational list discovery](research/kan-565-operational-list-discovery.md) — approved research contract; KAN-894 ATH-LIST entry evidence pending, GRP-LIST/PLN-LIST proposals only.
+- [KAN-565 — Coach operational list discovery](research/kan-565-operational-list-discovery.md) — approved research contract; KAN-894 ATH-LIST entry resolved by product, server-only pagination, A3 deferred; functional candidate PASS, integration pending; GRP-LIST/PLN-LIST proposals only.
 - [`product/`](product/) — product-facing documentation.
 - [`product/kan-577-accessibility-audit.md`](product/kan-577-accessibility-audit.md) — completed KAN-577/T8 Coach and Athlete responsive, zoom, keyboard, locale and visual hierarchy audit; verified targeted RED→GREEN fixes and full `pn verify --db` PASS. Parent KAN-508 integration and KAN-578/T9 remain separate.
 - [`history/prebeta-consolidation.md`](history/prebeta-consolidation.md) — KAN-473/H1–H5 delivery and KAN-508/T9 acceptance matrix, dated operator gate evidence, post-auth KAN-579 deferral, and still-required PR/merge/post-merge verification.

@@ -99,3 +99,7 @@ Separate delivery for Planning plans/subgroups and applicable cohort navigation.
 ## Publication scope
 
 Research only; no implementation changes, tests, full verification gate, migrations, infrastructure, beta or production rollout. Keep the latest integrated functional handoff unchanged. GRP-LIST and PLN-LIST are proposals, not active stories. This research publication does not implement the capability. ATH-LIST entry is now explicitly authorized as above; functional RED/GREEN belongs to KAN-895, not KAN-565.
+
+## ATH-LIST implementation disposition — 2026-12-24
+
+KAN-895 Finalizada after operator-reported F1–F11 PASS and compact filter popover correction PASS. A3 remains deferred; group/status filter options are not athlete selection. Candidate `3d35a749f8ea79cb96d5e0b9d0cba3a37fef1a7f` exact operator six-gate PASS (351630ms, Jira 15225); integration pending. [Implemented contract](../architecture/platform/coach-athlete-operational-list.md), [story handoff](../handoffs/kan-894.md). E1 planning hypotheses, synthetic E2 and deferred E3 remain qualified; no numerical end-to-end measurement or user-population validation inferred. KAN-565 remains research; GRP-LIST/PLN-LIST unchanged.
