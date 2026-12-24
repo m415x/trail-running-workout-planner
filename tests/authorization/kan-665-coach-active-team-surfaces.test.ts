@@ -37,7 +37,12 @@ describe('KAN-665 minimal active-Team integration for Coach H4A surfaces', () =>
   })
 
   it('keeps Coach list pages behind protected server actions rather than direct persistence access', () => {
-    assert.match(athletesPage, /getAthletesByTeam\(\)/)
+    assert.match(athletesPage, /const requested = readAthleteListParams\(await searchParams\)/)
+    assert.match(athletesPage, /getAthletesByTeam\(requested\)/)
+    const listAction = section(athleteActions, 'export async function getAthletesByTeam', 'export async function getAthleteById')
+    assert.match(listAction, /createActiveTeamNextServerContext/)
+    assert.match(listAction, /authorization\.authorize[\s\S]*?if \(!authorizationResult\.allowed[\s\S]*?createAthleteAdministrativeListQuery\(db\)\(\{\s*teamId: authorizationResult\.teamId,/)
+    assert.doesNotMatch(athletesPage, /createAthleteAdministrativeListQuery|from ['"]@\/lib\/athletes\/athlete-administrative-list-query['"]/)
     assert.doesNotMatch(athletesPage, /from ['"]@\/db['"]|db\./)
 
     assert.match(groupsPage, /getGroupsByTeam\(\)/)

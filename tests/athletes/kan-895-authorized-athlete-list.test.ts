@@ -89,9 +89,9 @@ async function reader(f: Fixture): Promise<(input: { teamId: string; criteria: C
   // Keep the first RED a contract assertion instead of a module-resolution preparation failure.
   const modulePath = resolve('lib/athletes/athlete-administrative-list-query.ts')
   assert.ok(existsSync(modulePath), 'missing bounded administrative athlete list query: count/filter/order/page must execute in SQLite')
-  const module = await import(pathToFileURL(modulePath).href)
-  assert.equal(typeof module.createAthleteAdministrativeListQuery, 'function')
-  return module.createAthleteAdministrativeListQuery(f.database)
+  const queryModule = await import(pathToFileURL(modulePath).href)
+  assert.equal(typeof queryModule.createAthleteAdministrativeListQuery, 'function')
+  return queryModule.createAthleteAdministrativeListQuery(f.database)
 }
 
 test('KAN-895: authorized Server Action replaces unbounded full list and JS sort with the paginated read', () => {
