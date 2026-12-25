@@ -287,3 +287,35 @@ test('KAN-898 delayed request re-reads the economic facts after a newer reconcil
   assert.equal(late.active, null)
   assert.deepEqual(f.all(), snapshot)
 })
+
+test('KAN-898 canonical prior overdue debt takes priority over the current period and resolves into a new current pending episode only after verified payment', async t => {
+  const create = await serviceFactory()
+  const f = fixture(t)
+  const db = drizzle(f.connection)
+  db.insert(monthlyCharges).values({
+    id: 'november-a1', athleteId: a.athleteProfileId, billingTermsId: 'terms-a1',
+    year: 2026, month: 11, baseAmountMinor: 10000, amountDueMinor: 10000,
+    currency: 'ARS', baseDueDate: '2026-11-20', effectiveDueDate: '2026-11-20',
+  }).run()
+  const service = create(f.deps)
+  const prior = await service.reconcile(a)
+  assert.equal(prior.status, 'verified')
+  assert.equal(prior.active?.conditionCode, 'prior_overdue_debt')
+  assert.equal(prior.unreadCount, 1)
+  assert.ok(prior.active?.id)
+  await service.markRead(a, prior.active!.id)
+  const unchanged = await service.reconcile(a)
+  assert.equal(unchanged.active?.id, prior.active?.id)
+  assert.equal(unchanged.unreadCount, 0)
+  db.insert(paymentRevisions).values({
+    id: 'pay-november-revision', paymentId: 'pay-november',
+    monthlyChargeId: 'november-a1', amountMinor: 10000,
+    paymentMethod: 'cash', paidAt: '2026-12-10',
+  }).run()
+  const current = await service.reconcile(a)
+  assert.equal(current.status, 'verified')
+  assert.equal(current.active?.conditionCode, 'current_pending')
+  assert.notEqual(current.active?.id, prior.active?.id)
+  assert.equal(current.unreadCount, 1)
+  assert.equal(f.all().length, 2)
+})
