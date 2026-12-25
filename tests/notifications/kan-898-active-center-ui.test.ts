@@ -60,3 +60,41 @@ test('KAN-898 bell and active center distinguish one unread, read/zero, unknown 
     assert.match(center(error), locale === 'es' ? /reintentar/i : /retry|try again/i)
   }
 })
+
+
+test('KAN-899 history is visibly separated from current debt, includes resolution not settlement, and retains localized safe actions', async () => {
+  const { AthleteNotificationCenterContent } = await import('@/features/notifications/components/AthleteNotificationCenter')
+  const closed = {
+    ...episode, resolvedAt: '2027-01-10T15:00:00.000Z',
+    resolutionReason: 'period_ended' as const,
+  }
+  for (const locale of ['es', 'en'] as const) {
+    const messages = await loadMessages(locale)
+    const render = (
+      historical: Parameters<typeof AthleteNotificationCenterContent>[0]['history'],
+      state: Parameters<typeof AthleteNotificationCenterContent>[0]['state'] = { status: 'unknown', active: null, unreadCount: null },
+    ) => renderToStaticMarkup(React.createElement(NextIntlClientProvider, {
+      locale, messages, timeZone: 'America/Argentina/Buenos_Aires', children: React.createElement(AthleteNotificationCenterContent, {
+        locale, state, history: historical, onRead: () => {}, onRetry: () => {}, onLoadMore: () => {}, onRetryHistory: () => {},
+      }),
+    }))
+    const loaded = { status: 'loaded' as const, episodes: [closed], nextCursor: { resolvedAt: closed.resolvedAt, id: closed.id } }
+    const html = render(loaded)
+    assert.match(html, locale === 'es' ? /historial/i : /history/i)
+    assert.match(html, locale === 'es' ? /finaliz[oó] el per[ií]odo|per[ií]odo finalizado/i : /period ended/i)
+    assert.match(html, locale === 'es' ? /no indica deuda vigente/i : /does not indicate current debt/i)
+    assert.doesNotMatch(html, locale === 'es' ? /cuota (?:pagada|al d[ií]a)/i : /payment (?:settled|up to date)/i)
+    assert.match(html, /href="[^"]*\/profile"/)
+    assert.match(html, locale === 'es' ? /cargar m[aá]s/i : /load more/i)
+    assert.match(html, locale === 'es' ? /marcar como le[ií]d[ao]/i : /mark as read/i)
+    assert.match(html, /<time\b[^>]+datetime="2027-01-10T15:00:00.000Z"/i)
+    const noMore = render({ ...loaded, nextCursor: null })
+    assert.doesNotMatch(noMore, locale === 'es' ? /cargar m[aá]s/i : /load more/i)
+    const empty = render({ status: 'loaded', episodes: [], nextCursor: null })
+    assert.match(empty, locale === 'es' ? /sin (?:avisos|notificaciones) hist[oó]ric[ao]s/i : /no (?:historical|resolved) (?:notices|notifications)/i)
+    const error = render({ status: 'error', episodes: [], nextCursor: null }, { status: 'verified', active: episode, unreadCount: 1 })
+    assert.match(error, locale === 'es' ? /pendiente/i : /pending/i)
+    assert.match(error, locale === 'es' ? /no se pudo cargar el historial/i : /unable to load history/i)
+    assert.match(error, /role="alert"/)
+  }
+})
