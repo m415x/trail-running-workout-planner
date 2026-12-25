@@ -20,9 +20,9 @@ const episode = {
 test('KAN-898 existing HomeHeader bell is wired to the notification center and the immediate KAN-581 signal remains in HomeTabClient', () => {
   const header = readFileSync('features/workouts/components/HomeHeader.tsx', 'utf8')
   const home = readFileSync('app/[locale]/(mobile)/HomeTabClient.tsx', 'utf8')
-  assert.match(header, /<AthleteNotificationBell\\b/)
-  assert.doesNotMatch(header, /<span[^>]+bg-primary[^>]*\\/>/, 'remove the decorative unconditional unread dot')
-  assert.match(home, /<AthleteHomeEconomicNotice\\b/)
+  assert.match(header, /<AthleteNotificationBell\b/)
+  assert.doesNotMatch(header, /<span[^>]+bg-primary[^>]*\/>/, 'remove the decorative unconditional unread dot')
+  assert.match(home, /<AthleteHomeEconomicNotice\b/)
   assert.match(home, /resolveAthleteEconomicShellBackground/)
 })
 
@@ -37,13 +37,13 @@ test('KAN-898 bell and active center distinguish one unread, read/zero, unknown 
     const bell = (state: Parameters<typeof AthleteNotificationBell>[0]['state']) => wrap(React.createElement(AthleteNotificationBell, { state, open: false, onOpenChange: () => {} }))
     const center = (state: Parameters<typeof AthleteNotificationCenterContent>[0]['state']) => wrap(React.createElement(AthleteNotificationCenterContent, { state, locale, onRead: () => {}, onRetry: () => {} }))
     const bellHtml = bell(verified)
-    assert.match(bellHtml, /<button\\b/)
+    assert.match(bellHtml, /<button\b/)
     assert.match(bellHtml, /aria-label="[^"]+"/)
     assert.match(bellHtml, /aria-expanded="false"/)
     assert.match(bellHtml, />1</)
     const active = center(verified)
     assert.match(active, locale === 'es' ? /pendiente/i : /pending/i)
-    assert.match(active, /href="[^"]*\\/profile"/)
+    assert.match(active, /href="[^"]*\/profile"/)
     assert.match(active, locale === 'es' ? /marcar como le[ií]d[ao]/i : /mark as read/i)
     const read = { ...verified, active: { ...episode, readAt: '2026-12-10T16:00:00.000Z' }, unreadCount: 0 }
     assert.doesNotMatch(bell(read), />1</)
