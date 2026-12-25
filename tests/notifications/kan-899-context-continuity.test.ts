@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { NotificationCenterState, NotificationEpisode, NotificationScope, MarkNotificationReadResult } from '@/lib/notifications/notification-contract'
+import type { NotificationCenterState, NotificationEpisode, NotificationScope, MarkNotificationReadResult, NotificationHistoryResult } from '@/lib/notifications/notification-contract'
 
 const a: NotificationScope = { userId: 'u1', teamId: 't1', athleteProfileId: 'a1', sessionKey: 'session-a' }
 const b: NotificationScope = { userId: 'u1', teamId: 't2', athleteProfileId: 'a2', sessionKey: 'session-a' }
@@ -27,7 +27,7 @@ function history(id: string) {
   }], nextCursor: null }
 }
 
-function deniedHistory() {
+function deniedHistory(): NotificationHistoryResult {
   return { status: 'denied' as const, episodes: [], nextCursor: null }
 }
 
