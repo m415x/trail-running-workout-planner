@@ -9,7 +9,7 @@ const applicationTables = [
   'macrocycles', 'intensity_strategies', 'load_strategies', 'memberships', 'mesocycles', 'microcycles',
   'team_economic_policies', 'athlete_billing_terms', 'monthly_charges',
   'global_monthly_due_date_exceptions', 'monthly_charge_reductions', 'monthly_charge_extensions',
-  'payment_revisions',
+  'payment_revisions', 'notification_episodes',
   'microcycle_intensity_targets', 'physiology_records', 'field_performance_test_events', 'field_performance_tests',
   'planning_cohort_memberships', 'planning_cohorts', 'planning_modification_records',
   'race_courses', 'race_editions', 'race_events', 'race_registrations',

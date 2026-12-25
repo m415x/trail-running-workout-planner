@@ -1214,3 +1214,33 @@ export const workoutLogsRelations = relations(workoutLogs, ({ one }) => ({
   session: one(sessions, { fields: [workoutLogs.sessionId], references: [sessions.id] }),
   workout: one(workouts, { fields: [workoutLogs.workoutId], references: [workouts.id] }),
 }))
+
+
+/** KAN-643: immutable notification episode identity, independent read/resolution. */
+export const notificationEpisodes = sqliteTable('notification_episodes', {
+  id: text('id').primaryKey(),
+  recipientUserId: text('recipient_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  teamId: text('team_id').notNull().references(() => teams.id, { onDelete: 'restrict' }),
+  athleteProfileId: text('athlete_profile_id').notNull().references(() => athleteProfiles.id, { onDelete: 'restrict' }),
+  type: text('type').notNull(),
+  sourceKey: text('source_key').notNull(),
+  conditionCode: text('condition_code').notNull(),
+  periodKey: text('period_key'),
+  destinationKey: text('destination_key').notNull(),
+  observedOn: text('observed_on').notNull(),
+  createdAt: text('created_at').notNull(),
+  readAt: text('read_at'),
+  resolvedAt: text('resolved_at'),
+  resolutionReason: text('resolution_reason'),
+}, (table) => [
+  uniqueIndex('notification_episodes_active_source_unique')
+    .on(table.recipientUserId, table.teamId, table.athleteProfileId, table.sourceKey)
+    .where(sql`${table.resolvedAt} is null`),
+  index('notification_episodes_scope_created_idx')
+    .on(table.recipientUserId, table.teamId, table.athleteProfileId, table.createdAt),
+  check('notification_episodes_type_check', sql`${table.type} = 'membership_economic' and ${table.sourceKey} = 'membership' and ${table.destinationKey} = 'membership_account'`),
+  check('notification_episodes_condition_check', sql`(${table.conditionCode} = 'prior_overdue_debt' and ${table.periodKey} is null) or (${table.conditionCode} in ('current_pending', 'current_overdue') and ${table.periodKey} is not null and length(${table.periodKey}) = 7 and substr(${table.periodKey}, 5, 1) = '-' and substr(${table.periodKey}, 6, 2) between '01' and '12')`),
+  check('notification_episodes_observation_check', sql`length(${table.observedOn}) = 10 and length(${table.createdAt}) = 24`),
+  check('notification_episodes_read_check', sql`${table.readAt} is null or (length(${table.readAt}) = 24 and ${table.readAt} >= ${table.createdAt})`),
+  check('notification_episodes_resolution_check', sql`(${table.resolvedAt} is null and ${table.resolutionReason} is null) or (${table.resolvedAt} is not null and length(${table.resolvedAt}) = 24 and ${table.resolvedAt} >= ${table.createdAt} and ${table.resolutionReason} is not null and ${table.resolutionReason} in ('condition_changed', 'condition_cleared', 'period_ended'))`),
+])

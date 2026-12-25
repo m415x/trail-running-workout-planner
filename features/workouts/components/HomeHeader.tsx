@@ -4,7 +4,8 @@ import type { CurrentAthleteData } from '@/app/actions/dashboard-actions'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveApplicationRegionalContext } from '@/lib/regionalization/application-regional-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@ui/avatar'
-import { Bell } from 'lucide-react'
+import { AthleteNotificationBell, AthleteNotificationCenterContent } from '@/features/notifications/components/AthleteNotificationCenter'
+import type { useAthleteNotificationCenter } from '@/features/notifications/hooks/useAthleteNotificationCenter'
 import { useHomeHeader } from '@workouts/hooks/useHomeHeader'
 import { cn } from '@/lib/utils'
 import { ThemeToggleButton } from '@/components/ui/custom/buttons'
@@ -13,9 +14,11 @@ import { buildAthleteGroupCode } from '@/lib/athlete-group-helpers'
 export function HomeHeader({
   team,
   athlete,
+  notifications,
 }: {
   team: NonNullable<CurrentAthleteData['athleteProfile']['team']>
   athlete: CurrentAthleteData['athleteProfile']
+  notifications?: ReturnType<typeof useAthleteNotificationCenter>
 }) {
   const locale = useLocale()
   const t = useTranslations('Workouts.home')
@@ -29,7 +32,7 @@ export function HomeHeader({
 
   return (
     <div className='flex items-center justify-between'>
-      <div className='flex items-center gap-4 text-left outline-none'>
+      <div className='flex min-w-0 items-center gap-3 text-left outline-none'>
         {/* Avatar con borde activo primario */}
         <div className='relative'>
           <Avatar className='size-14 rounded-full border-3 border-primary shadow-lg'>
@@ -61,7 +64,7 @@ export function HomeHeader({
           </button>
         </div>
 
-        <div className='flex flex-col justify-center'>
+        <div className='flex min-w-0 flex-col justify-center break-words'>
           {/* Info del Atleta */}
           <h1 className='font-heading text-[length:var(--athlete-text-heading)] font-bold leading-tight tracking-tight text-foreground'>
             {t('greeting', { name: displayName })}
@@ -73,17 +76,15 @@ export function HomeHeader({
       </div>
 
       {/* Controles del lado derecho */}
-      <div className='flex items-center gap-2'>
+      <div className='flex shrink-0 items-center gap-2'>
         <ThemeToggleButton aria-label={t('toggleTheme')} className='text-muted-foreground' />
 
-        <button
-          type='button'
-          aria-label={t('notifications')}
-          className='relative p-2.5 rounded-2xl border border-border/80 bg-card/60 hover:bg-card transition-colors cursor-pointer'
-        >
-          <Bell size={18} className='text-muted-foreground' />
-          <span className='absolute top-2 right-2 size-2 rounded-full border-2 border-card bg-primary' />
-        </button>
+        {notifications && (
+          <AthleteNotificationBell state={notifications.state} open={notifications.open} onOpenChange={notifications.onOpenChange}>
+            <AthleteNotificationCenterContent state={notifications.state} locale={language}
+              onRead={notifications.onRead} onRetry={notifications.onRetry} marking={notifications.marking} markError={notifications.markError} />
+          </AthleteNotificationBell>
+        )}
       </div>
     </div>
   )

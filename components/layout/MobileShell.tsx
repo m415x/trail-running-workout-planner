@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { BottomNavigationBar } from '@/components/layout/BottomNavigationBar'
@@ -13,24 +13,8 @@ import {
 } from '@/lib/athlete-typography/bootstrap'
 import type { AthleteTypographyPreference } from '@/lib/athlete-typography/preference'
 import '@/features/athlete-typography/typography.css'
-
-type AthleteTypographyState = {
-  preference: AthleteTypographyPreference
-  setPreference: (rawPreference: unknown) => void
-}
-
-const AthleteTypographyContext = createContext<AthleteTypographyState | null>(null)
-
-/** Future Settings controls may consume this without changing the auth boundary. */
-export function useOptionalAthleteTypography() {
-  return useContext(AthleteTypographyContext)
-}
-
-export function useAthleteTypography() {
-  const state = useContext(AthleteTypographyContext)
-  if (!state) throw new Error('useAthleteTypography requires MobileShell')
-  return state
-}
+import { AthleteTypographyContext, useAthleteTypography } from '@/context/AthleteTypographyContext'
+export { useAthleteTypography, useOptionalAthleteTypography } from '@/context/AthleteTypographyContext'
 
 function MobileShellInner({ children }: { children: ReactNode }) {
   const { shellBgColor } = useMobileShell()

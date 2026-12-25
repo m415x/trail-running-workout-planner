@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useAthleteNotificationCenter } from '@/features/notifications/hooks/useAthleteNotificationCenter'
+import type { NotificationScope } from '@/lib/notifications/notification-contract'
 import { useMobileShell } from '@/context/MobileShellContext'
 import { HomeTab } from '@workouts/HomeTab'
 import type { SessionWithWorkout, UseHomeTabProps } from '@workouts/hooks/useHomeTab'
@@ -16,6 +18,7 @@ interface HomeTabClientProps {
   locale: string
   runningReference: import('@/lib/physiology/running-reference').RunningReference
   economicState: AthleteHomeEconomicSummary
+  notificationScope?: NotificationScope | null
 }
 
 export function HomeTabClient({
@@ -25,9 +28,14 @@ export function HomeTabClient({
   locale,
   runningReference,
   economicState,
+  notificationScope = null,
 }: HomeTabClientProps) {
   const { setShellBgColor } = useMobileShell()
-  const visual = projectAthleteEconomicVisualState(economicState)
+  const notifications = useAthleteNotificationCenter(notificationScope)
+  const immediate = projectAthleteEconomicVisualState(economicState)
+  const visual = !notificationScope || notifications.state.status === 'loading'
+    ? immediate
+    : notifications.state.visual ?? { tone: 'neutral' as const, message: 'account_unknown' as const }
   const background = resolveAthleteEconomicShellBackground(visual.tone)
 
   useEffect(() => {
@@ -44,6 +52,7 @@ export function HomeTabClient({
         initialRealizedTraining={initialRealizedTraining}
         locale={locale}
         runningReference={runningReference}
+        notifications={notifications}
       />
     </div>
   )

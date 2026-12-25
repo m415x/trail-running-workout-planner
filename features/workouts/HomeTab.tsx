@@ -1,6 +1,7 @@
 'use client'
 
 import { SessionWithWorkout, useHomeTab, UseHomeTabProps } from '@workouts/hooks/useHomeTab'
+import type { useAthleteNotificationCenter } from '@/features/notifications/hooks/useAthleteNotificationCenter'
 import { HomeHeader } from '@workouts/components/HomeHeader'
 import { WeeklyCalendarCard } from '@workouts/components/WeeklyCalendarCard'
 import { TodayWorkoutCard, RaceCard, RestCard, FreeRealizedWorkoutCard } from '@workouts/components/WorkoutCard'
@@ -21,9 +22,10 @@ interface HomeTabProps {
   initialRealizedTraining: UseHomeTabProps['initialRealizedTraining']
   locale: string
   runningReference: RunningReference
+  notifications?: ReturnType<typeof useAthleteNotificationCenter>
 }
 
-export function HomeTab({ initialAthlete, initialSchedule, initialRealizedTraining, locale, runningReference: initialRunningReference }: HomeTabProps) {
+export function HomeTab({ initialAthlete, initialSchedule, initialRealizedTraining, locale, runningReference: initialRunningReference, notifications }: HomeTabProps) {
   const [runningReference, setRunningReference] = useState<RunningReference>(initialRunningReference)
   const tPlan = useTranslations('AthletePlan')
 
@@ -117,7 +119,7 @@ export function HomeTab({ initialAthlete, initialSchedule, initialRealizedTraini
       <div className='grid gap-4 lg:grid-cols-2 lg:items-start'>
         <div className='lg:sticky lg:top-6 lg:self-start'>
           <header className='sticky top-0 z-20 bg-background pb-4 lg:static lg:z-auto'>
-            <HomeHeader team={team || fallbackTeam} athlete={athlete} />
+            <HomeHeader team={team || fallbackTeam} athlete={athlete} notifications={notifications} />
           </header>
 
           <WeeklyCalendarCard

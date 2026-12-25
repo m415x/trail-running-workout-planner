@@ -4,6 +4,8 @@ import { db } from '@/db'
 import { getCurrentAthlete, getCurrentAthletePlanningWeek } from '@/app/actions/dashboard-actions'
 import { getCurrentAthleteRealizedTrainingRangeAction } from '@/app/actions/realized-training-actions'
 import { getCurrentAthleteTrack1000mPerformanceAction } from '@/app/actions/field-performance-test-actions'
+import { resolveNotificationScopeForHome } from '@/lib/notifications/notification-next-server'
+import { notificationScopeKey } from '@/lib/notifications/notification-contract'
 import { HomeTabClient } from '@/app/[locale]/(mobile)/HomeTabClient'
 import { AthletePageState } from '@/features/athlete-planning/components/AthletePageState'
 import { getCurrentISODateInTimeZone } from '@/lib/date-time/current-calendar-date'
@@ -71,8 +73,16 @@ export default async function MobileHomePage({ params }: { params: Promise<{ loc
       })
     : unknownEconomicState
 
+  const notificationScope = athleteProfile
+    ? await resolveNotificationScopeForHome({
+        userId: athleteRes.data.id, teamId: athleteProfile.teamId, athleteProfileId: athleteProfile.id,
+      })
+    : null
+
   return (
     <HomeTabClient
+      key={notificationScope ? notificationScopeKey(notificationScope) : JSON.stringify([athleteRes.data.id, athleteProfile?.teamId, athleteProfile?.id])}
+      notificationScope={notificationScope}
       initialAthlete={athleteRes.data}
       initialSchedule={scheduleRes.data.sessions}
       initialRealizedTraining={realizedRes.data}

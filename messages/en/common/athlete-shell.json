@@ -4,5 +4,27 @@
     "plan": "Plan",
     "stats": "Stats",
     "profile": "Profile"
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "description": "Account notices. Reading a notice does not change your economic status.",
+    "activeTitle": "Active notices",
+    "bellUnavailable": "Notifications; status not verified",
+    "bellCount": "{count, plural, =0 {Notifications, no unread notices} one {Notifications, # unread notice} other {Notifications, # unread notices}}",
+    "close": "Close notifications",
+    "loading": "Checking notices…",
+    "unknown": "Not enough economic evidence to verify notices.",
+    "error": "Unable to update notices.",
+    "denied": "Notifications are unavailable in this context.",
+    "retry": "Retry",
+    "empty": "No active notifications.",
+    "current_pending": "Membership payment pending",
+    "current_overdue": "Overdue membership payment",
+    "prior_overdue_debt": "Overdue debt from a previous month",
+    "read": "Read",
+    "unread": "Unread",
+    "account": "View account status",
+    "markRead": "Mark as read",
+    "markError": "Unable to mark the notice as read. Try again."
   }
 }

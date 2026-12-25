@@ -4,5 +4,27 @@
     "plan": "Plan",
     "stats": "Stats",
     "profile": "Perfil"
+  },
+  "Notifications": {
+    "title": "Notificaciones",
+    "description": "Avisos de tu cuenta. Leer un aviso no modifica tu estado económico.",
+    "activeTitle": "Avisos activos",
+    "bellUnavailable": "Notificaciones; estado sin verificar",
+    "bellCount": "{count, plural, =0 {Notificaciones, sin avisos no leídos} one {Notificaciones, # aviso no leído} other {Notificaciones, # avisos no leídos}}",
+    "close": "Cerrar notificaciones",
+    "loading": "Verificando avisos…",
+    "unknown": "No hay evidencia económica suficiente para verificar los avisos.",
+    "error": "No se pudieron actualizar los avisos.",
+    "denied": "No se puede acceder a las notificaciones en este contexto.",
+    "retry": "Reintentar",
+    "empty": "Sin avisos activos.",
+    "current_pending": "Cuota pendiente",
+    "current_overdue": "Cuota vencida",
+    "prior_overdue_debt": "Deuda vencida de un mes anterior",
+    "read": "Leído",
+    "unread": "No leído",
+    "account": "Ver estado de cuenta",
+    "markRead": "Marcar como leído",
+    "markError": "No se pudo marcar el aviso como leído. Reintentá."
   }
 }

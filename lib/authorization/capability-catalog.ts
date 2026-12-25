@@ -12,6 +12,8 @@ export type CapabilityKey =
   | 'sporting_group.admin.manage'
   | 'competition.manage'
   | 'planning.manage'
+  | 'notifications.self.read'
+  | 'notifications.self.manage'
   | 'planning.self.read'
   | 'stats.self.read'
   | 'physiology.self.read'
@@ -59,6 +61,20 @@ export const CAPABILITY_CATALOG = [
     basePresets: ['coach'],
     delegable: false,
     structural: false,
+  },
+  {
+    key: 'notifications.self.read',
+    basePresets: ['athlete'],
+    delegable: false,
+    structural: false,
+    requiredScope: 'self',
+  },
+  {
+    key: 'notifications.self.manage',
+    basePresets: ['athlete'],
+    delegable: false,
+    structural: false,
+    requiredScope: 'self',
   },
   {
     key: 'planning.self.read',

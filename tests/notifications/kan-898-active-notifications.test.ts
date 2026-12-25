@@ -10,7 +10,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { getCapabilityDefinition, type CapabilityKey } from '@/lib/authorization/capability-catalog'
 import { authorizeEffectiveCapability, type EffectiveTeamMembership } from '@/lib/authorization/effective-authorization'
 import type { RequireAuthenticatedActionResult } from '@/lib/auth/require-authenticated-action'
-import { users, teams, teamMemberships, athleteProfiles, athleteBillingTerms, monthlyCharges, paymentRevisions } from '@/db/schema'
+import { users, teams, teamMemberships, athleteProfiles, athleteBillingTerms, monthlyCharges, paymentRevisions, externalIdentityLinks } from '@/db/schema'
 
 const require = createRequire(import.meta.url)
 const at = '2026-12-10T15:00:00.000Z'
@@ -318,4 +318,54 @@ test('KAN-898 canonical prior overdue debt takes priority over the current perio
   assert.notEqual(current.active?.id, prior.active?.id)
   assert.equal(current.unreadCount, 1)
   assert.equal(f.all().length, 2)
+})
+
+test('KAN-898 verified H2 subject and session preconditions are checked on every operation; relinking revokes the old context', async t => {
+  const create = await serviceFactory()
+  const f = fixture(t)
+  const db = drizzle(f.connection)
+  db.insert(externalIdentityLinks).values({ id: 'fixture-link', userId: a.userId, provider: 'supabase', subject: 'fixture-subject' }).run()
+  let sessionKey = 'session-a'
+  const service = create({ ...f.deps, requireAccess: async () => ({
+    status: 'authenticated' as const, userId: a.userId, provider: 'supabase', subject: 'fixture-subject', sessionKey,
+  }), resolveActiveTeam: async () => ({ status: 'resolved', teamId: a.teamId, persistedTeamId: a.teamId }) })
+  const scope = await service.resolveScope(a)
+  assert.ok(scope && scope.sessionKey === sessionKey)
+  const first = await service.reconcile(scope)
+  assert.equal(first.status, 'verified')
+  assert.ok(first.active)
+  const snapshot = f.all()
+  sessionKey = 'session-b'
+  assert.equal((await service.reconcile(scope)).status, 'denied')
+  assert.equal((await service.readActive(scope)).status, 'denied')
+  assert.equal((await service.markRead(scope, first.active.id)).status, 'denied')
+  const nextScope = await service.resolveScope(a)
+  assert.ok(nextScope && nextScope.sessionKey === sessionKey)
+  f.connection.prepare("UPDATE external_identity_links SET is_deleted = 1 WHERE id = 'fixture-link'").run()
+  assert.equal((await service.reconcile(nextScope)).status, 'denied')
+  assert.equal((await service.markRead(nextScope, first.active.id)).status, 'denied')
+  assert.deepEqual(f.all(), snapshot)
+})
+
+test('KAN-898 independent connection holds a payment transaction; reconciliation cannot write from an unlocked or stale observation', async t => {
+  const create = await serviceFactory()
+  const f = fixture(t)
+  const service = create({ ...f.deps, connection: f.rival })
+  const pending = await service.reconcile(a)
+  assert.equal(pending.active?.conditionCode, 'current_pending')
+  const before = f.all()
+  f.connection.exec('BEGIN IMMEDIATE')
+  try {
+    f.pay()
+    const blocked = await service.reconcile(a)
+    assert.equal(blocked.status, 'error')
+    assert.equal(blocked.active, null)
+    assert.deepEqual(f.all(), before)
+    f.connection.exec('COMMIT')
+  } finally {
+    if (f.connection.inTransaction) f.connection.exec('ROLLBACK')
+  }
+  const later = await service.reconcile(a)
+  assert.equal(later.status, 'verified')
+  assert.equal(later.active, null)
 })

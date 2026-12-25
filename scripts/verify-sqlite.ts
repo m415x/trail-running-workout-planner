@@ -22,6 +22,7 @@ try {
     'monthly_charge_reductions',
     'monthly_charge_extensions',
     'payment_revisions',
+    'notification_episodes',
   ]
   const tables = new Set(
     (sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[])
