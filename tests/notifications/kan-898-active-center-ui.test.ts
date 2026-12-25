@@ -31,14 +31,14 @@ test('KAN-898 bell and active center distinguish one unread, read/zero, unknown 
   for (const locale of ['es', 'en'] as const) {
     const messages = await loadMessages(locale)
     const wrap = (child: React.ReactNode) => renderToStaticMarkup(React.createElement(NextIntlClientProvider, {
-      locale, messages, timeZone: 'America/Argentina/Buenos_Aires', children: child,
-    }))
+      locale, messages, timeZone: 'America/Argentina/Buenos_Aires',
+    }, child))
     const verified = { status: 'verified' as const, active: episode, unreadCount: 1 }
     const bell = (state: Parameters<typeof AthleteNotificationBell>[0]['state']) => wrap(React.createElement(AthleteNotificationBell, { state, open: false, onOpenChange: () => {} }))
     const center = (state: Parameters<typeof AthleteNotificationCenterContent>[0]['state']) => wrap(React.createElement(AthleteNotificationCenterContent, { state, locale, onRead: () => {}, onRetry: () => {} }))
     const bellHtml = bell(verified)
     assert.match(bellHtml, /<button\b/)
-    assert.match(bellHtml, /aria-label="[^"]+"/)
+    assert.match(bellHtml, locale === 'es' ? /aria-label="Notificaciones, 1 aviso no leído"/ : /aria-label="Notifications, 1 unread notice"/)
     assert.match(bellHtml, /aria-expanded="false"/)
     assert.match(bellHtml, />1</)
     const active = center(verified)
@@ -47,6 +47,7 @@ test('KAN-898 bell and active center distinguish one unread, read/zero, unknown 
     assert.match(active, locale === 'es' ? /marcar como le[ií]d[ao]/i : /mark as read/i)
     const read = { ...verified, active: { ...episode, readAt: '2026-12-10T16:00:00.000Z' }, unreadCount: 0 }
     assert.doesNotMatch(bell(read), />1</)
+    assert.match(bell(read), locale === 'es' ? /aria-label="Notificaciones, sin avisos no leídos"/ : /aria-label="Notifications, no unread notices"/)
     assert.match(center(read), locale === 'es' ? /pendiente/i : /pending/i, 'reading is not settlement')
     const empty = { status: 'verified' as const, active: null, unreadCount: 0 }
     assert.match(center(empty), locale === 'es' ? /sin (?:avisos|notificaciones)|no (?:hay|ten[eé]s)/i : /no (?:active |new )?(?:notices|notifications)/i)
@@ -54,6 +55,7 @@ test('KAN-898 bell and active center distinguish one unread, read/zero, unknown 
     const error = { status: 'error' as const, active: null, unreadCount: null }
     for (const state of [unknown, error]) {
       assert.doesNotMatch(bell(state), />[01]</)
+      assert.match(bell(state), locale === 'es' ? /aria-label="Notificaciones; estado sin verificar"/ : /aria-label="Notifications; status not verified"/)
       assert.doesNotMatch(center(state), locale === 'es' ? /cuota pendiente|vencida/i : /payment pending|overdue/i)
     }
     assert.notEqual(center(unknown), center(error))
@@ -74,10 +76,10 @@ test('KAN-899 history is visibly separated from current debt, includes resolutio
       historical: Parameters<typeof AthleteNotificationCenterContent>[0]['history'],
       state: Parameters<typeof AthleteNotificationCenterContent>[0]['state'] = { status: 'unknown', active: null, unreadCount: null },
     ) => renderToStaticMarkup(React.createElement(NextIntlClientProvider, {
-      locale, messages, timeZone: 'America/Argentina/Buenos_Aires', children: React.createElement(AthleteNotificationCenterContent, {
-        locale, state, history: historical, onRead: () => {}, onRetry: () => {}, onLoadMore: () => {}, onRetryHistory: () => {},
-      }),
-    }))
+      locale, messages, timeZone: 'America/Argentina/Buenos_Aires',
+    }, React.createElement(AthleteNotificationCenterContent, {
+      locale, state, history: historical, onRead: () => {}, onRetry: () => {}, onLoadMore: () => {}, onRetryHistory: () => {},
+    })))
     const loaded = { status: 'loaded' as const, episodes: [closed], nextCursor: { resolvedAt: closed.resolvedAt, id: closed.id } }
     const html = render(loaded)
     assert.match(html, locale === 'es' ? /historial/i : /history/i)
