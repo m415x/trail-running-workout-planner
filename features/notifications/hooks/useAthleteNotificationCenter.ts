@@ -73,12 +73,13 @@ export function useAthleteNotificationCenter(input: NotificationScope | null) {
         // A context revocation or concurrent semantic transition is not a
         // reason to keep showing a previously verified debt.
         setValue({ key, state: unavailableNotifications('denied') })
-      } else if (result.status === 'error') {
-        setMarkError(true)
-      } else {
+      } else if (result.status === 'updated' && result.id === id) {
+        const { readAt } = result
         setValue(current => current.key === key && current.state.status === 'verified' && current.state.active?.id === id
-          ? { key, state: { ...current.state, active: { ...current.state.active, readAt: result.readAt }, unreadCount: 0 } }
+          ? { key, state: { ...current.state, active: { ...current.state.active, readAt }, unreadCount: 0 } }
           : current)
+      } else {
+        setMarkError(true)
       }
     } catch {
       if (alive.current && generation.current === epoch) setMarkError(true)
