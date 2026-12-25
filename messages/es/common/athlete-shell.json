@@ -25,6 +25,16 @@
     "unread": "No leído",
     "account": "Ver estado de cuenta",
     "markRead": "Marcar como leído",
-    "markError": "No se pudo marcar el aviso como leído. Reintentá."
+    "markError": "No se pudo marcar el aviso como leído. Reintentá.",
+    "historyTitle": "Historial",
+    "historyExplanation": "El historial no indica deuda vigente. Consultá el estado económico actual arriba.",
+    "historyLoading": "Cargando historial…",
+    "historyError": "No se pudo cargar el historial.",
+    "historyEmpty": "Sin avisos históricos.",
+    "historicalCondition": "Aviso anterior: {condition}",
+    "condition_changed": "Condición anterior reemplazada.",
+    "condition_cleared": "La condición anterior dejó de estar vigente.",
+    "period_ended": "Período finalizado.",
+    "loadMore": "Cargar más"
   }
 }

@@ -206,3 +206,23 @@ test('KAN-899 effect replay reuses one in-flight command, but deactivation suppr
   assert.equal(second.getSnapshot().state.active, null)
   assert.deepEqual(second.getSnapshot().history.episodes, [])
 })
+
+
+test('KAN-899 loading more history and marking a resolved episode never change the active unread count', async () => {
+  const create = await factory()
+  const firstPage = { ...history('resolved-a'), nextCursor: { id: 'resolved-a', resolvedAt: '2026-12-21T15:00:00.000Z' } }
+  const center = create({
+    reconcile: async () => verified('active-a'),
+    readHistory: async (_scope, cursor) => cursor ? history('resolved-older') : firstPage,
+    markRead: async (_scope, id) => ({ status: 'updated', id, readAt: '2026-12-23T15:00:00.000Z' }),
+  })
+  await center.activate(a)
+  await center.onOpenChange(true)
+  await center.loadMoreHistory()
+  assert.deepEqual(center.getSnapshot().history.episodes.map(episode => episode.id), ['resolved-a', 'resolved-older'])
+  assert.equal(center.getSnapshot().history.nextCursor, null)
+  await center.onRead('resolved-older')
+  assert.ok(center.getSnapshot().history.episodes[1]?.readAt)
+  assert.equal(center.getSnapshot().state.unreadCount, 1)
+  assert.equal(center.getSnapshot().state.active?.id, 'active-a')
+})

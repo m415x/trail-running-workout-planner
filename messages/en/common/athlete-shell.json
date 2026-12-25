@@ -25,6 +25,16 @@
     "unread": "Unread",
     "account": "View account status",
     "markRead": "Mark as read",
-    "markError": "Unable to mark the notice as read. Try again."
+    "markError": "Unable to mark the notice as read. Try again.",
+    "historyTitle": "History",
+    "historyExplanation": "History does not indicate current debt. Check the current economic status above.",
+    "historyLoading": "Loading history…",
+    "historyError": "Unable to load history.",
+    "historyEmpty": "No historical notices.",
+    "historicalCondition": "Previous notice: {condition}",
+    "condition_changed": "Previous condition replaced.",
+    "condition_cleared": "The previous condition is no longer active.",
+    "period_ended": "Period ended.",
+    "loadMore": "Load more"
   }
 }

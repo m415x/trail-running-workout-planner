@@ -33,7 +33,7 @@ export function HomeTabClient({
   const { setShellBgColor } = useMobileShell()
   const notifications = useAthleteNotificationCenter(notificationScope)
   const immediate = projectAthleteEconomicVisualState(economicState)
-  const visual = !notificationScope || notifications.state.status === 'loading'
+  const visual = !notificationScope || (!notifications.hasChecked && notifications.state.status === 'loading')
     ? immediate
     : notifications.state.visual ?? { tone: 'neutral' as const, message: 'account_unknown' as const }
   const background = resolveAthleteEconomicShellBackground(visual.tone)

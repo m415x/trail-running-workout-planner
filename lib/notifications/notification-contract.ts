@@ -21,6 +21,29 @@ export type NotificationEpisode = {
   resolvedAt: string | null
 }
 
+export type NotificationResolutionReason = 'condition_changed' | 'condition_cleared' | 'period_ended'
+
+export type ResolvedNotificationEpisode = NotificationEpisode & {
+  resolvedAt: string
+  resolutionReason: NotificationResolutionReason
+}
+
+export type NotificationHistoryCursor = { resolvedAt: string; id: string }
+
+export const NOTIFICATION_HISTORY_PAGE_SIZE = 20
+
+export type NotificationHistoryResult =
+  | { status: 'loaded'; episodes: ResolvedNotificationEpisode[]; nextCursor: NotificationHistoryCursor | null }
+  | { status: 'denied' | 'error'; episodes: []; nextCursor: null }
+
+export type NotificationHistoryState =
+  | NotificationHistoryResult
+  | { status: 'idle' | 'loading'; episodes: []; nextCursor: null }
+
+export function unavailableHistory(status: 'idle' | 'loading' | 'denied' | 'error'): NotificationHistoryState {
+  return { status, episodes: [], nextCursor: null }
+}
+
 export type NotificationCenterState =
   | { status: 'verified'; active: NotificationEpisode | null; unreadCount: number; visual?: AthleteEconomicVisualState }
   | { status: 'loading' | 'unknown' | 'error' | 'denied'; active: null; unreadCount: null; visual?: AthleteEconomicVisualState }

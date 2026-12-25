@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { athleteProfiles, externalIdentityLinks, notificationEpisodes, teamMemberships, teams, users } from '@/db/schema'
 import { authorizeEffectiveCapability } from '@/lib/authorization/effective-authorization'
@@ -10,7 +10,7 @@ import { getCurrentISODateInTimeZone } from '@/lib/date-time/current-calendar-da
 import { APPLICATION_REGIONAL_FALLBACKS } from '@/lib/regionalization/application-regional-context'
 import { projectEconomicNotification } from './economic-notification-producer'
 import { readSerializedEconomicAccount } from './sqlite-economic-snapshot'
-import { unavailableNotifications, type EconomicCondition, type MarkNotificationReadResult, type NotificationCenterState, type NotificationEpisode, type NotificationReadResult, type NotificationScope } from './notification-contract'
+import { NOTIFICATION_HISTORY_PAGE_SIZE, unavailableNotifications, type EconomicCondition, type MarkNotificationReadResult, type NotificationCenterState, type NotificationEpisode, type NotificationHistoryCursor, type NotificationHistoryResult, type NotificationReadResult, type NotificationResolutionReason, type NotificationScope, type ResolvedNotificationEpisode } from './notification-contract'
 
 type VerifiedAccess = Extract<RequireAuthenticatedActionResult, { status: 'authenticated' }> & {
   provider?: string
@@ -36,6 +36,21 @@ function safeEpisode(row: Row): NotificationEpisode {
     id: row.id, conditionCode: condition, periodKey: row.periodKey, destinationKey: 'membership_account',
     observedOn: row.observedOn, createdAt: row.createdAt, readAt: row.readAt, resolvedAt: row.resolvedAt,
   }
+}
+
+function safeResolvedEpisode(row: Row): ResolvedNotificationEpisode {
+  const episode = safeEpisode(row)
+  const reason = row.resolutionReason as NotificationResolutionReason
+  if (!episode.resolvedAt || !['condition_changed', 'condition_cleared', 'period_ended'].includes(reason)) {
+    throw new Error('Invalid resolved notification episode')
+  }
+  return { ...episode, resolvedAt: episode.resolvedAt, resolutionReason: reason }
+}
+
+function validCursor(cursor: NotificationHistoryCursor): boolean {
+  return !!cursor && typeof cursor.id === 'string' && cursor.id.length > 0 && cursor.id.length <= 256
+    && typeof cursor.resolvedAt === 'string' && cursor.resolvedAt.length === 24
+    && Number.isFinite(Date.parse(cursor.resolvedAt)) && new Date(cursor.resolvedAt).toISOString() === cursor.resolvedAt
 }
 
 function unread(active: NotificationEpisode | null) { return active && !active.readAt ? 1 : 0 }
@@ -95,11 +110,11 @@ export function createSqliteNotificationService(deps: Deps) {
     eq(notificationEpisodes.teamId, scope.teamId),
     eq(notificationEpisodes.athleteProfileId, scope.athleteProfileId),
     eq(notificationEpisodes.sourceKey, 'membership'),
-    isNull(notificationEpisodes.resolvedAt),
   )
+  const activeScope = (scope: NotificationScope) => and(inScope(scope), isNull(notificationEpisodes.resolvedAt))
 
   function activeRow(scope: NotificationScope) {
-    const rows = db.select().from(notificationEpisodes).where(inScope(scope)).all()
+    const rows = db.select().from(notificationEpisodes).where(activeScope(scope)).all()
     if (rows.length > 1) throw new Error('Ambiguous active notification')
     return rows[0] ?? null
   }
@@ -133,6 +148,29 @@ export function createSqliteNotificationService(deps: Deps) {
       } catch { return { status: 'error', active: null, unreadCount: null } }
     },
 
+    /** Read-only, resolved episodes only. A cursor narrows order, never scope or authority. */
+    async readHistory(scope: NotificationScope, cursor?: NotificationHistoryCursor | null): Promise<NotificationHistoryResult> {
+      try {
+        const authority = await requestAuthority(scope)
+        if (!authority) return { status: 'denied', episodes: [], nextCursor: null }
+        return connection.transaction((): NotificationHistoryResult => {
+          if (!authorized(scope, authority, deps.now().toISOString(), 'notifications.self.read')) return { status: 'denied', episodes: [], nextCursor: null }
+          if (cursor != null && !validCursor(cursor)) return { status: 'error', episodes: [], nextCursor: null }
+          const page = db.select().from(notificationEpisodes)
+            .where(and(inScope(scope), isNotNull(notificationEpisodes.resolvedAt), cursor == null ? undefined : or(
+              lt(notificationEpisodes.resolvedAt, cursor.resolvedAt),
+              and(eq(notificationEpisodes.resolvedAt, cursor.resolvedAt), lt(notificationEpisodes.id, cursor.id)),
+            )))
+            .orderBy(desc(notificationEpisodes.resolvedAt), desc(notificationEpisodes.id))
+            .limit(NOTIFICATION_HISTORY_PAGE_SIZE + 1).all()
+          const episodes = page.slice(0, NOTIFICATION_HISTORY_PAGE_SIZE).map(safeResolvedEpisode)
+          const last = episodes.at(-1)
+          return { status: 'loaded', episodes, nextCursor: page.length > NOTIFICATION_HISTORY_PAGE_SIZE && last
+            ? { id: last.id, resolvedAt: last.resolvedAt } : null }
+        })()
+      } catch { return { status: 'error', episodes: [], nextCursor: null } }
+    },
+
     async reconcile(scope: NotificationScope): Promise<NotificationCenterState> {
       try {
         const authority = await requestAuthority(scope)
@@ -144,9 +182,18 @@ export function createSqliteNotificationService(deps: Deps) {
           const at = now.toISOString()
           if (!authorized(scope, authority, at, 'notifications.self.manage')) return unavailableNotifications('denied')
           const cutoff = getCurrentISODateInTimeZone(APPLICATION_REGIONAL_FALLBACKS.timeZone, now)
+          // A clock regression must not reopen a condition after a later
+          // resolution, even when the context currently has no active row.
+          const future = db.select({ id: notificationEpisodes.id }).from(notificationEpisodes)
+            .where(and(inScope(scope), or(
+              gt(notificationEpisodes.observedOn, cutoff),
+              gt(notificationEpisodes.createdAt, at),
+              gt(notificationEpisodes.resolvedAt, at),
+              gt(notificationEpisodes.readAt, at),
+            ))).limit(1).get()
+          if (future) throw new Error('Stale reconciliation clock')
           const projection = projectEconomicNotification(readSerializedEconomicAccount(connection, scope, cutoff), cutoff)
           const previous = activeRow(scope)
-          if (previous && (previous.observedOn > cutoff || previous.createdAt > at || (previous.readAt && previous.readAt > at))) throw new Error('Stale reconciliation clock')
           if (!projection.available) return unavailableNotifications('unknown')
 
           const same = previous && previous.conditionCode === projection.conditionCode && previous.periodKey === projection.periodKey
@@ -162,7 +209,7 @@ export function createSqliteNotificationService(deps: Deps) {
           if (previous && canClose) {
             const reason = projection.conditionCode ? 'condition_changed' : canExpire && !projection.verified ? 'period_ended' : 'condition_cleared'
             const updated = db.update(notificationEpisodes).set({ resolvedAt: at, resolutionReason: reason })
-              .where(and(inScope(scope), eq(notificationEpisodes.id, previous.id))).run()
+              .where(and(activeScope(scope), eq(notificationEpisodes.id, previous.id))).run()
             if (updated.changes !== 1) throw new Error('Notification transition conflict')
           }
           if (!projection.verified) return unavailableNotifications('unknown')
@@ -188,10 +235,13 @@ export function createSqliteNotificationService(deps: Deps) {
         return connection.transaction((): MarkNotificationReadResult => {
           const at = deps.now().toISOString()
           if (!authorized(scope, authority, at, 'notifications.self.manage')) return { status: 'denied' }
-          const row = activeRow(scope)
-          if (!row || row.id !== id) return { status: 'denied' }
+          const row = db.select().from(notificationEpisodes)
+            .where(and(inScope(scope), eq(notificationEpisodes.id, id))).get()
+          if (!row) return { status: 'denied' }
+          if (row.resolvedAt) safeResolvedEpisode(row)
+          else safeEpisode(row)
           if (row.readAt) return { status: 'updated', id, readAt: row.readAt }
-          if (at < row.createdAt) throw new Error('Stale read clock')
+          if (at < row.createdAt || (row.resolvedAt && at < row.resolvedAt)) throw new Error('Stale read clock')
           const changed = db.update(notificationEpisodes).set({ readAt: at })
             .where(and(inScope(scope), eq(notificationEpisodes.id, id), isNull(notificationEpisodes.readAt))).run()
           if (changed.changes !== 1) throw new Error('Notification read conflict')

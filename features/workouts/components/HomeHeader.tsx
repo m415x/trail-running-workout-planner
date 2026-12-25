@@ -82,7 +82,9 @@ export function HomeHeader({
         {notifications && (
           <AthleteNotificationBell state={notifications.state} open={notifications.open} onOpenChange={notifications.onOpenChange}>
             <AthleteNotificationCenterContent state={notifications.state} locale={language}
-              onRead={notifications.onRead} onRetry={notifications.onRetry} marking={notifications.marking} markError={notifications.markError} />
+              history={notifications.history} onRead={notifications.onRead} onRetry={notifications.onRetry}
+              onLoadMore={notifications.onLoadMore} onRetryHistory={notifications.onRetryHistory}
+              marking={notifications.marking} markError={notifications.markError} loadingMore={notifications.loadingMore} />
           </AthleteNotificationBell>
         )}
       </div>
