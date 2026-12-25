@@ -1,5 +1,9 @@
 # Documentation index
 
+## Approved work in progress — KAN-643 (story branch only)
+
+- [Athlete notification center](architecture/platform/athlete-notifications.md) — approved target contract, not deployed or verified. I1 KAN-898, I2 KAN-899, closure KAN-900; starting dev `c2d14f46241d401f07ab5bed2564c05b0ace34db`. Latest integrated baseline remains KAN-894 until ordinary merge and closure.
+
 ## Latest integrated baseline — KAN-894
 
 - [Current handoff](handoffs/current.md), [KAN-894 story handoff](handoffs/kan-894.md), [PR #89](https://github.com/m415x/trail-running-workout-planner/pull/89), ordinary merge `2b7fbadc48897bf61cb16aaaedc3930746c7ee54`. Exact candidate `3d35a749f8ea79cb96d5e0b9d0cba3a37fef1a7f` operator six-gate PASS (351630ms); exact postmerge six-gate PASS (439356ms; Jira 15228). I1, KAN-896 and KAN-894 Finalizada; final checker PASS operator-reported at expected dev `f4ac9b75f65cad8a497144695873a80054d966bc` (Jira 15229–15230). A3 deferred, [architecture](architecture/platform/coach-athlete-operational-list.md), no PG/beta authorization.
